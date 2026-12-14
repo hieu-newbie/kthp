@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Hệ thống web tích hợp AI hỗ trợ tra cứu quy chế học vụ và lập kế hoạch học tập 4 năm dành cho sinh viên ngành Công nghệ thông tin K50 (2026–2030) - Trường Đại học Khoa học, Đại học Huế (HUSC)." />
+  <title>HUSC IT K50 — Kế hoạch học tập 4 năm &amp; Trợ lý Quy chế AI</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js & Lucide Icons via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
+
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- ======================== HEADER ======================== -->
+  <header class="site-header" id="siteHeader">
+    <div class="container header-inner">
+      <a href="#dashboard" class="brand" data-nav="dashboard" aria-label="Trang chủ HUSC IT K50">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="40" height="40" rx="10" fill="url(#huscGrad)" />
+            <path d="M20 9L32 15L20 21L8 15L20 9Z" stroke="#FFFFFF" stroke-width="2.1" stroke-linejoin="round" />
+            <path d="M12.5 17.5V24.5C12.5 26.8 15.9 29 20 29C24.1 29 27.5 26.8 27.5 24.5V17.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M32 15V23.5" stroke="#93C5FD" stroke-width="2.1" stroke-linecap="round" />
+            <circle cx="32" cy="25" r="1.8" fill="#93C5FD" />
+            <defs>
+              <linearGradient id="huscGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#1E3A8A" />
+                <stop offset="1" stop-color="#2563EB" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">HUSC IT K50</span>
+          <span class="brand-sub">CNTT 2026–2030 &middot; ĐH Khoa học Huế</span>
+        </div>
+      </a>
+
+      <!-- Main Navigation -->
+      <nav class="main-nav" aria-label="Điều hướng chính">
+        <button type="button" class="nav-link active" data-section="dashboard">
+          <i data-lucide="layout-dashboard"></i>
+          <span>Tổng quan</span>
+        </button>
+        <button type="button" class="nav-link" data-section="roadmap">
+          <i data-lucide="map"></i>
+          <span>Lộ trình 4 năm</span>
+        </button>
+        <button type="button" class="nav-link" data-section="ai-assistant">
+          <i data-lucide="sparkles"></i>
+          <span>Trợ lý AI</span>
+        </button>
+        <button type="button" class="nav-link" data-section="handbook">
+          <i data-lucide="book-open-check"></i>
+          <span>Quy chế &amp; Định hướng</span>
+        </button>
+      </nav>
+
+      <!-- Header Utility Actions -->
+      <div class="header-actions">
+        <button type="button" class="btn btn-api" id="openApiModalBtn" title="Cấu hình Gemini API Key">
+          <span class="status-dot offline" id="headerApiDot" aria-hidden="true"></span>
+          <i data-lucide="key-round"></i>
+          <span class="btn-label">Cài đặt Gemini API</span>
+        </button>
+
+        <div class="data-menu-wrap">
+          <button type="button" class="btn btn-icon" id="dataMenuBtn" aria-haspopup="true" aria-expanded="false" title="Sao lưu &amp; Khôi phục dữ liệu">
+            <i data-lucide="database"></i>
+          </button>
+          <div class="dropdown-menu" id="dataDropdown" role="menu">
+            <div class="dropdown-header">Quản lý dữ liệu học tập</div>
+            <button type="button" class="dropdown-item" id="exportJsonBtn" role="menuitem">
+              <i data-lucide="download"></i>
+              <span>Xuất sao lưu (.json)</span>
+            </button>
+            <button type="button" class="dropdown-item" id="importJsonBtn" role="menuitem">
+              <i data-lucide="upload"></i>
+              <span>Nhập tệp sao lưu (.json)</span>
+            </button>
+            <div class="dropdown-divider"></div>
+            <button type="button" class="dropdown-item danger" id="resetDataBtn" role="menuitem">
+              <i data-lucide="rotate-ccw"></i>
+              <span>Khôi phục mặc định</span>
+            </button>
+          </div>
+          <input type="file" id="importFileInput" accept=".json,application/json" hidden />
+        </div>
+
+        <button type="button" class="btn btn-icon" id="themeToggleBtn" aria-label="Chuyển chế độ Sáng / Tối" title="Chuyển chế độ Sáng / Tối">
+          <i data-lucide="moon" id="themeIcon"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav" aria-label="Điều hướng di động">
+    <button type="button" class="mobile-nav-btn active" data-section="dashboard">
+      <i data-lucide="layout-dashboard"></i>
+      <span>Tổng quan</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-section="roadmap">
+      <i data-lucide="map"></i>
+      <span>Lộ trình</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-section="ai-assistant">
+      <i data-lucide="sparkles"></i>
+      <span>Trợ lý AI</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-section="handbook">
+      <i data-lucide="book-open-check"></i>
+      <span>Quy chế</span>
+    </button>
+  </nav>
+
+  <!-- ======================== MAIN CONTENT ======================== -->
+  <main class="main-content container">
+
+    <!-- ==================== SECTION 1: DASHBOARD ==================== -->
+    <section id="section-dashboard" class="app-section active" aria-labelledby="dashboardHeading">
+      <div class="hero-banner">
+        <div class="hero-content">
+          <div class="hero-badge">
+            <i data-lucide="graduation-cap"></i>
+            <span>Khoa Công nghệ thông tin &middot; HUSC &middot; Khóa 2026–2030 (K50)</span>
+          </div>
+          <h1 id="dashboardHeading">Hệ thống lập kế hoạch học tập 4 năm &amp; Tra cứu quy chế AI</h1>
+          <p class="hero-desc">
+            Theo dõi tự động <strong>44 học phần (139 tín chỉ)</strong> hướng tới mốc tốt nghiệp tối thiểu <strong>127 tín chỉ</strong>, cảnh báo sớm môn tiên quyết và nhận tư vấn cá nhân hóa từ Trợ lý AI.
+          </p>
+        </div>
+        <div class="hero-quick-actions">
+          <button type="button" class="btn btn-primary" data-jump-section="roadmap">
+            <i data-lucide="check-square"></i>
+            <span>Cập nhật tiến độ môn học</span>
+          </button>
+          <button type="button" class="btn btn-outline-light" data-jump-section="ai-assistant">
+            <i data-lucide="message-square-sparkles"></i>
+            <span>Hỏi Trợ lý AI ngay</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 KPI Cards -->
+      <div class="kpi-grid">
+        <article class="kpi-card kpi-target">
+          <div class="kpi-head">
+            <span class="kpi-label">Mục tiêu tốt nghiệp</span>
+            <span class="kpi-icon"><i data-lucide="target"></i></span>
+          </div>
+          <div class="kpi-value" id="kpiTargetCredits">127 TC</div>
+          <p class="kpi-sub">Lộ trình chuẩn: 44 môn / 139 TC (dư 12 TC)</p>
+        </article>
+
+        <article class="kpi-card kpi-passed">
+          <div class="kpi-head">
+            <span class="kpi-label">Tín chỉ đã qua</span>
+            <span class="kpi-icon"><i data-lucide="check-circle-2"></i></span>
+          </div>
+          <div class="kpi-value" id="kpiPassedCredits">0 TC</div>
+          <p class="kpi-sub" id="kpiPassedSub">0 / 44 học phần đã hoàn thành</p>
+        </article>
+
+        <article class="kpi-card kpi-studying">
+          <div class="kpi-head">
+            <span class="kpi-label">Tín chỉ đang học</span>
+            <span class="kpi-icon"><i data-lucide="clock-3"></i></span>
+          </div>
+          <div class="kpi-value" id="kpiStudyingCredits">17 TC</div>
+          <p class="kpi-sub" id="kpiStudyingSub">5 học phần đang theo học</p>
+        </article>
+
+        <article class="kpi-card kpi-remaining">
+          <div class="kpi-head">
+            <span class="kpi-label">Tín chỉ còn thiếu</span>
+            <span class="kpi-icon"><i data-lucide="hourglass"></i></span>
+          </div>
+          <div class="kpi-value" id="kpiRemainingCredits">127 TC</div>
+          <p class="kpi-sub" id="kpiRemainingSub">Cần thêm so với mốc tối thiểu 127 TC</p>
+        </article>
+      </div>
+
+      <!-- Progress Bar Card -->
+      <div class="card progress-card">
+        <div class="progress-card-top">
+          <div>
+            <h2 class="card-title">Tiến độ tích lũy tín chỉ tốt nghiệp (Mốc 127 TC)</h2>
+            <p class="card-subtitle" id="progressSummaryText">
+              Đã tích lũy <strong>0 / 127 TC</strong>. Nếu qua toàn bộ <strong>17 TC</strong> đang học, bạn sẽ đạt <strong>17 / 127 TC</strong> (13.4%).
+            </p>
+          </div>
+          <div class="progress-badges">
+            <span class="percent-pill" id="progressPercentLabel">0.0%</span>
+            <span class="eligible-badge hidden" id="graduationEligibleBadge">
+              <i data-lucide="award"></i>
+              <span>Đủ điều kiện xét tốt nghiệp</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressTrack">
+          <div class="progress-fill-passed" id="progressBarPassed" style="width: 0%;"></div>
+          <div class="progress-fill-studying" id="progressBarStudying" style="width: 0%;"></div>
+        </div>
+
+        <div class="progress-legend">
+          <span><i class="dot dot-passed"></i> Đã qua (<strong id="legendPassed">0 TC</strong>)</span>
+          <span><i class="dot dot-studying"></i> Dự kiến đang học (<strong id="legendStudying">17 TC</strong>)</span>
+          <span><i class="dot dot-unstarted"></i> Chưa học (<strong id="legendNotStarted">122 TC</strong>)</span>
+          <span class="legend-right">Định hướng hiện tại: <strong id="activeTrackLabel">Chưa chọn</strong></span>
+        </div>
+      </div>
+
+      <!-- Smart Prerequisite Alert Box -->
+      <div class="alert-box warning" id="prerequisiteAlertBox" role="region" aria-live="polite">
+        <div class="alert-header">
+          <div class="alert-title-wrap">
+            <span class="alert-icon" id="prereqAlertIcon"><i data-lucide="alert-triangle"></i></span>
+            <div>
+              <h2 class="alert-title" id="prereqAlertTitle">Cảnh báo thông minh: 4 môn tiên quyết cốt lõi chưa hoàn thành</h2>
+              <p class="alert-desc" id="prereqAlertDesc">
+                Đây là 4 học phần tín chỉ lớn, điều kiện mở khóa hàng loạt môn chuyên ngành &amp; đồ án Năm 3–4. Tuyệt đối không để nợ môn!
+              </p>
+            </div>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost" data-jump-section="roadmap">
+            <span>Xem trên lộ trình</span>
+            <i data-lucide="arrow-right"></i>
+          </button>
+        </div>
+        <div class="prereq-chips" id="prereqChipsContainer">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Chart + Semester Overview Grid -->
+      <div class="dashboard-grid">
+        <div class="card chart-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Phân bổ tín chỉ qua 8 học kỳ</h2>
+              <p class="card-subtitle">Biểu đồ cột chồng theo trạng thái học tập (cập nhật tức thì)</p>
+            </div>
+            <span class="chip chip-blue">139 TC tổng lộ trình</span>
+          </div>
+          <div class="chart-wrapper">
+            <canvas id="creditsChart" aria-label="Biểu đồ phân bổ tín chỉ qua 8 học kỳ"></canvas>
+          </div>
+        </div>
+
+        <div class="card semester-overview-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Mục tiêu trọng tâm 8 học kỳ</h2>
+              <p class="card-subtitle">Nhấn vào bất kỳ học kỳ nào để mở danh sách môn chi tiết</p>
+            </div>
+          </div>
+          <div class="semester-overview-list" id="semesterOverviewList">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 2: INTERACTIVE ROADMAP ==================== -->
+    <section id="section-roadmap" class="app-section" aria-labelledby="roadmapHeading">
+      <div class="section-header">
+        <div>
+          <h1 id="roadmapHeading">Lập kế hoạch học tập 4 năm (Kỳ 1 – Kỳ 8)</h1>
+          <p class="section-subtitle">
+            Nhấn trực tiếp vào nhãn trạng thái để chuyển nhanh <strong>Chưa học &rarr; Đang học &rarr; Đã qua</strong> hoặc chọn từ danh sách. Mọi thay đổi được tự động lưu.
+          </p>
+        </div>
+        <div class="section-header-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="markSemesterPassedBtn" hidden>
+            <i data-lucide="check-check"></i>
+            <span>Đánh dấu cả kỳ Đã qua</span>
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="quickExportBtn">
+            <i data-lucide="download"></i>
+            <span>Sao lưu JSON</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Semester Tabs -->
+      <div class="semester-tabs-scroll">
+        <div class="semester-tabs" id="semesterTabs" role="tablist" aria-label="Chọn học kỳ">
+          <!-- Generated dynamically: Tất cả 8 kỳ + Kỳ 1..Kỳ 8 -->
+        </div>
+      </div>
+
+      <!-- Selected Semester Focus Banner -->
+      <div class="semester-focus-banner" id="semesterFocusBanner">
+        <div class="focus-left">
+          <span class="focus-pill" id="focusSemesterBadge">Toàn khóa (4 năm)</span>
+          <p class="focus-text" id="focusSemesterGoal">
+            Tổng lộ trình 44 học phần (41 bắt buộc, 3 tự chọn) = 139 tín chỉ, vượt mốc tốt nghiệp tối thiểu 127 TC (dư dự phòng 12 TC).
+          </p>
+        </div>
+        <div class="focus-stats" id="focusSemesterStats">
+          <!-- Dynamic credit stats -->
+        </div>
+      </div>
+
+      <!-- Kỳ 8 Graduation Option Switcher (visible on Kỳ 8 or All) -->
+      <div class="capstone-panel" id="capstonePanel">
+        <div class="capstone-header">
+          <div class="capstone-title-group">
+            <span class="capstone-icon"><i data-lucide="git-branch"></i></span>
+            <div>
+              <h3>Tùy chọn tốt nghiệp Kỳ 8 (10 tín chỉ)</h3>
+              <p>Nguyên tắc vàng #3: Linh hoạt giữa nghiên cứu Khóa luận hoặc học 3 Chuyên đề để đi làm sớm</p>
+            </div>
+          </div>
+          <div class="segmented-control" role="radiogroup" aria-label="Chọn phương án tốt nghiệp Kỳ 8">
+            <button type="button" class="segment-btn active" id="capstoneThesisBtn" data-capstone="thesis" role="radio" aria-checked="true">
+              <i data-lucide="file-text"></i>
+              <span>Khóa luận (TIN4019 &middot; 10 TC)</span>
+            </button>
+            <button type="button" class="segment-btn" id="capstoneTopicsBtn" data-capstone="topics" role="radio" aria-checked="false">
+              <i data-lucide="layers"></i>
+              <span>3 Chuyên đề TN (10 TC)</span>
+            </button>
+          </div>
+        </div>
+        <div class="capstone-details" id="capstoneDetails">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Filter & Search Toolbar -->
+      <div class="filter-bar card">
+        <div class="search-input-wrap">
+          <i data-lucide="search"></i>
+          <input type="search" id="courseSearchInput" placeholder="Tìm theo mã học phần (VD: TIN3084, LLCT...) hoặc tên môn..." autocomplete="off" />
+          <button type="button" class="clear-search-btn hidden" id="clearSearchBtn" aria-label="Xóa tìm kiếm">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+
+        <div class="filter-controls">
+          <div class="filter-group">
+            <label for="typeFilterSelect">Loại HP</label>
+            <select id="typeFilterSelect">
+              <option value="all">Tất cả loại</option>
+              <option value="Bắt buộc">Bắt buộc</option>
+              <option value="Tự chọn">Tự chọn</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label for="statusFilterSelect">Trạng thái</label>
+            <select id="statusFilterSelect">
+              <option value="all">Tất cả trạng thái</option>
+              <option value="Chưa học">Chưa học</option>
+              <option value="Đang học">Đang học</option>
+              <option value="Đã qua">Đã qua</option>
+            </select>
+          </div>
+
+          <button type="button" class="btn btn-ghost btn-sm" id="resetFiltersBtn">
+            <i data-lucide="filter-x"></i>
+            <span>Xóa lọc</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Summary Strip -->
+      <div class="results-meta">
+        <span id="filterResultSummary">Hiển thị 44 / 44 học phần (139 tín chỉ)</span>
+        <span class="tip-inline">
+          <i data-lucide="mouse-pointer-click"></i>
+          Mẹo: Nhấn vào badge trạng thái để đổi nhanh 1 chạm
+        </span>
+      </div>
+
+      <!-- Courses Table / Responsive Cards -->
+      <div class="card table-card">
+        <div class="table-responsive">
+          <table class="course-table" id="courseTable">
+            <thead>
+              <tr>
+                <th class="col-stt">STT</th>
+                <th class="col-term">Kỳ / Năm</th>
+                <th class="col-code">Mã HP</th>
+                <th class="col-name">Tên học phần &amp; Tùy chỉnh</th>
+                <th class="col-type">Loại</th>
+                <th class="col-tc">Số TC</th>
+                <th class="col-status">Trạng thái (1 chạm)</th>
+                <th class="col-note">Ghi chú &amp; Mục tiêu</th>
+              </tr>
+            </thead>
+            <tbody id="courseTableBody">
+              <!-- Populated dynamically by JS -->
+            </tbody>
+          </table>
+        </div>
+        <div class="empty-state hidden" id="emptyCoursesState">
+          <i data-lucide="search-x"></i>
+          <h3>Không tìm thấy học phần phù hợp</h3>
+          <p>Hãy thử đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc loại học phần / trạng thái.</p>
+          <button type="button" class="btn btn-primary btn-sm" id="emptyResetFiltersBtn">Hiển thị tất cả môn</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 3: AI ASSISTANT ==================== -->
+    <section id="section-ai-assistant" class="app-section" aria-labelledby="aiHeading">
+      <div class="section-header">
+        <div>
+          <h1 id="aiHeading">Trợ lý AI Tư vấn Học vụ &amp; Lộ trình CNTT K50</h1>
+          <p class="section-subtitle">
+            Tự động đồng bộ trạng thái học tập hiện tại của bạn để tư vấn môn tiên quyết, định hướng tự chọn và quy chế tín chỉ HUSC.
+          </p>
+        </div>
+        <div class="section-header-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="aiSettingsShortcutBtn">
+            <i data-lucide="sliders-horizontal"></i>
+            <span>Cấu hình API Key</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="clearChatBtn">
+            <i data-lucide="trash-2"></i>
+            <span>Xóa hội thoại</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="ai-layout">
+        <!-- Live Student Context Sidebar -->
+        <aside class="card ai-context-card" aria-label="Ngữ cảnh sinh viên gửi tới AI">
+          <div class="ai-mode-banner offline" id="aiModeBanner">
+            <div class="ai-mode-head">
+              <span class="status-dot offline" id="aiPanelDot"></span>
+              <strong id="aiModeTitle">Chế độ Demo thông minh (Offline)</strong>
+            </div>
+            <p id="aiModeSubtitle">
+              Phân tích từ khóa trực tiếp trên 44 học phần &amp; quy chế. Nhập Gemini API Key miễn phí để mở khóa tư vấn chuyên sâu.
+            </p>
+            <button type="button" class="btn btn-primary btn-sm full-width" id="bannerOpenApiBtn">
+              <i data-lucide="key-round"></i>
+              <span>Nhập Gemini API Key</span>
+            </button>
+          </div>
+
+          <div class="context-block">
+            <h3 class="context-heading">
+              <i data-lucide="user-check"></i>
+              <span>Hồ sơ đồng bộ thời gian thực</span>
+            </h3>
+            <p class="context-hint">Dữ liệu bên dưới được tự động gửi kèm trong <code>systemInstruction</code> mỗi lượt hỏi Gemini:</p>
+            <ul class="context-metrics" id="aiContextMetrics">
+              <!-- Populated dynamically by JS -->
+            </ul>
+          </div>
+
+          <div class="context-block">
+            <h3 class="context-heading">
+              <i data-lucide="shield-alert"></i>
+              <span>Tình trạng 4 môn tiên quyết</span>
+            </h3>
+            <div class="context-prereq-list" id="aiContextPrereqs">
+              <!-- Populated dynamically by JS -->
+            </div>
+          </div>
+        </aside>
+
+        <!-- Chat Panel -->
+        <div class="card chat-card">
+          <div class="chat-header">
+            <div class="chat-persona">
+              <div class="ai-avatar">
+                <i data-lucide="bot"></i>
+              </div>
+              <div>
+                <h2>Cố vấn học tập AI &middot; HUSC CNTT</h2>
+                <span class="chat-model-badge" id="chatModelBadge">Offline Demo Engine</span>
+              </div>
+            </div>
+            <span class="context-sync-pill" title="Tự động cập nhật khi bạn đổi trạng thái môn học">
+              <i data-lucide="refresh-cw"></i>
+              <span>Context-Aware</span>
+            </span>
+          </div>
+
+          <!-- Quick Prompt Chips -->
+          <div class="quick-prompts-bar" aria-label="Câu hỏi gợi ý nhanh">
+            <span class="quick-prompts-label">Gợi ý nhanh:</span>
+            <div class="quick-prompts-grid">
+              <button type="button" class="quick-prompt-btn" data-prompt="Hãy phân tích tiến độ tín chỉ hiện tại và kiểm tra giúp mình 4 môn tiên quyết cốt lõi còn thiếu.">
+                <i data-lucide="activity"></i>
+                <span>Kiểm tra tiến độ &amp; môn tiên quyết</span>
+              </button>
+              <button type="button" class="quick-prompt-btn" data-prompt="So sánh 3 định hướng Web, AI và An toàn thông tin để giúp mình chọn môn Tự chọn 1 (Kỳ 4) và Tự chọn 2 (Kỳ 5).">
+                <i data-lucide="compass"></i>
+                <span>Gợi ý môn Tự chọn 3 định hướng</span>
+              </button>
+              <button type="button" class="quick-prompt-btn" data-prompt="Lập kế hoạch học vượt học kỳ hè Năm 1 và Năm 2 để giảm tải năm 3–4 hoặc ra trường sớm 3.5 năm.">
+                <i data-lucide="zap"></i>
+                <span>Chiến lược học hè ra trường 3.5 năm</span>
+              </button>
+              <button type="button" class="quick-prompt-btn" data-prompt="Ở Kỳ 8 mình nên chọn Khóa luận tốt nghiệp TIN4019 (10 TC) hay học 3 Chuyên đề tốt nghiệp (TIN4054 + TIN4713 + TIN4723)?">
+                <i data-lucide="graduation-cap"></i>
+                <span>Khóa luận TIN4019 hay 3 Chuyên đề?</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Messages Feed -->
+          <div class="chat-messages" id="chatMessages" aria-live="polite">
+            <!-- Messages populated dynamically -->
+          </div>
+
+          <!-- Chat Input Form -->
+          <form class="chat-input-form" id="chatForm">
+            <div class="chat-input-box">
+              <textarea id="chatInput" rows="1" placeholder="Hỏi về mã môn (VD: TIN3084), quy chế tín chỉ, chọn môn tự chọn, cách ra trường sớm..." aria-label="Nhập câu hỏi cho Trợ lý AI"></textarea>
+              <button type="submit" class="btn btn-primary btn-send" id="chatSendBtn" aria-label="Gửi tin nhắn">
+                <i data-lucide="send"></i>
+                <span>Gửi</span>
+              </button>
+            </div>
+            <p class="chat-disclaimer">
+              Trợ lý AI tham chiếu trực tiếp dữ liệu lộ trình 44 học phần CNTT K50 HUSC. Luôn đối chiếu thêm thông báo mới nhất từ Phòng Đào tạo ĐH &amp; CTSV HUSC khi đăng ký tín chỉ chính thức.
+            </p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 4: HANDBOOK & REGULATIONS ==================== -->
+    <section id="section-handbook" class="app-section" aria-labelledby="handbookHeading">
+      <div class="section-header">
+        <div>
+          <h1 id="handbookHeading">Cẩm nang Quy chế &amp; Định hướng Chuyên ngành</h1>
+          <p class="section-subtitle">
+            Áp dụng nhanh định hướng nghề nghiệp vào lộ trình 4 năm, nắm vững 3 nguyên tắc vàng và tra cứu quy chế đào tạo tín chỉ HUSC.
+          </p>
+        </div>
+      </div>
+
+      <!-- 3 Career Tracks -->
+      <div class="handbook-block">
+        <div class="block-heading">
+          <span class="block-number">01</span>
+          <div>
+            <h2>3 Định hướng Chuyên ngành &amp; Gợi ý Môn Tự chọn</h2>
+            <p>Tham khảo để chọn môn Tự chọn 1 (Kỳ 4) và Tự chọn 2 (Kỳ 5) phù hợp với mục tiêu nghề nghiệp.</p>
+          </div>
+        </div>
+        <div class="tracks-grid" id="careerTracksGrid">
+          <!-- Populated dynamically from CAREER_TRACKS -->
+        </div>
+      </div>
+
+      <!-- 3 Golden Principles -->
+      <div class="handbook-block">
+        <div class="block-heading">
+          <span class="block-number">02</span>
+          <div>
+            <h2>3 Nguyên tắc vàng tối ưu thời gian &amp; ra trường đúng hạn (hoặc sớm 3.5 năm)</h2>
+            <p>Chiến lược học vụ trọng tâm trích xuất từ kế hoạch chuẩn ngành CNTT K50 – HUSC.</p>
+          </div>
+        </div>
+        <div class="principles-grid" id="goldenPrinciplesGrid">
+          <!-- Populated dynamically from GOLDEN_PRINCIPLES -->
+        </div>
+      </div>
+
+      <!-- Quick Credit Regulations Reference -->
+      <div class="handbook-block">
+        <div class="block-heading">
+          <span class="block-number">03</span>
+          <div>
+            <h2>Bảng tra cứu nhanh Quy chế đào tạo theo Hệ thống tín chỉ (HUSC)</h2>
+            <p>Tổng hợp các mốc quan trọng về thang điểm, khối lượng tín chỉ, cảnh báo học vụ và điều kiện xét tốt nghiệp.</p>
+          </div>
+        </div>
+
+        <div class="regulations-grid">
+          <!-- Grading Scale Table -->
+          <div class="card reg-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Thang điểm đánh giá học phần (Hệ 10 &rarr; Chữ &rarr; Hệ 4)</h3>
+                <p class="card-subtitle">Học phần đạt yêu cầu khi điểm tổng kết từ 4.0 (điểm D) trở lên</p>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="reg-table">
+                <thead>
+                  <tr>
+                    <th>Điểm hệ 10</th>
+                    <th>Điểm chữ</th>
+                    <th>Điểm hệ 4</th>
+                    <th>Xếp loại / Ghi chú</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>8.5 – 10.0</strong></td>
+                    <td><span class="grade-pill grade-a">A</span></td>
+                    <td><strong>4.0</strong></td>
+                    <td>Giỏi / Xuất sắc (Đạt)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>7.0 – 8.4</strong></td>
+                    <td><span class="grade-pill grade-b">B</span></td>
+                    <td><strong>3.0</strong></td>
+                    <td>Khá (Đạt)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>5.5 – 6.9</strong></td>
+                    <td><span class="grade-pill grade-c">C</span></td>
+                    <td><strong>2.0</strong></td>
+                    <td>Trung bình (Đạt)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>4.0 – 5.4</strong></td>
+                    <td><span class="grade-pill grade-d">D</span></td>
+                    <td><strong>1.0</strong></td>
+                    <td>Trung bình yếu (Đạt, nên học cải thiện nếu GPA thấp)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>&lt; 4.0</strong></td>
+                    <td><span class="grade-pill grade-f">F</span></td>
+                    <td><strong>0.0</strong></td>
+                    <td>Không đạt — Bắt buộc học lại</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Key Credit Regulations Summary -->
+          <div class="card reg-card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Các mốc Quy chế học vụ cần nhớ</h3>
+                <p class="card-subtitle">Theo quy chế đào tạo trình độ đại học hệ chính quy (tín chỉ)</p>
+              </div>
+            </div>
+            <div class="reg-items">
+              <div class="reg-item">
+                <div class="reg-item-icon blue"><i data-lucide="award"></i></div>
+                <div>
+                  <h4>Điều kiện xét tốt nghiệp (CNTT K50)</h4>
+                  <p>Tích lũy tối thiểu <strong>127 tín chỉ</strong> (đúng cơ cấu bắt buộc &amp; tự chọn), <strong>GPA tích lũy &ge; 2.00/4.0</strong>, hoàn thành chứng chỉ <strong>GDTC, GDQP-AN</strong>, chuẩn đầu ra Ngoại ngữ &amp; không đang trong thời gian kỷ luật.</p>
+                </div>
+              </div>
+              <div class="reg-item">
+                <div class="reg-item-icon emerald"><i data-lucide="calendar-range"></i></div>
+                <div>
+                  <h4>Khối lượng đăng ký tín chỉ mỗi kỳ</h4>
+                  <p>Học kỳ chính đăng ký trung bình <strong>14–20 TC/kỳ</strong> (tối thiểu thường 12–14 TC, tối đa ~24–25 TC tùy học lực). Sinh viên bị cảnh báo học vụ thường bị giới hạn tối đa <strong>14 TC/kỳ</strong>. Học kỳ hè tối ưu 4–8 TC.</p>
+                </div>
+              </div>
+              <div class="reg-item">
+                <div class="reg-item-icon amber"><i data-lucide="medal"></i></div>
+                <div>
+                  <h4>Xếp hạng tốt nghiệp theo GPA hệ 4</h4>
+                  <p><strong>Xuất sắc:</strong> 3.60 – 4.00 &middot; <strong>Giỏi:</strong> 3.20 – 3.59 &middot; <strong>Khá:</strong> 2.50 – 3.19 &middot; <strong>Trung bình:</strong> 2.00 – 2.49. <em>Lưu ý:</em> Hạng Xuất sắc/Giỏi giảm 1 bậc nếu khối lượng học phần học lại vượt quá 5% tổng tín chỉ.</p>
+                </div>
+              </div>
+              <div class="reg-item">
+                <div class="reg-item-icon red"><i data-lucide="shield-alert"></i></div>
+                <div>
+                  <h4>Cảnh báo học vụ &amp; Môn tiên quyết</h4>
+                  <p>Tránh để tổng tín chỉ không đạt trong kỳ vượt ngưỡng hoặc GPA kỳ dưới <strong>0.80</strong> (năm 1) / <strong>1.00</strong> (các năm tiếp theo). Không qua môn tiên quyết như <code>TIN2015</code>, <code>TIN3084</code>, <code>TIN3183</code>, <code>TIN3044</code> sẽ làm chậm tiến độ tốt nghiệp 1–2 kỳ.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ======================== FOOTER ======================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>
+        <strong>HUSC IT K50 Study Planner</strong> &middot; Ngành Công nghệ thông tin (2026–2030), Trường Đại học Khoa học – Đại học Huế.
+      </p>
+      <p class="footer-note">
+        Dữ liệu lưu cục bộ trên trình duyệt (<code>localStorage</code>) &middot; Không thu thập khóa API cá nhân.
+      </p>
+    </div>
+  </footer>
+
+  <!-- ======================== GEMINI API SETTINGS MODAL ======================== -->
+  <div class="modal-backdrop hidden" id="apiModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon"><i data-lucide="sparkles"></i></span>
+          <div>
+            <h2 id="apiModalTitle">Cài đặt Gemini API Key</h2>
+            <p class="modal-subtitle">Kết nối trực tiếp Google Gemini để tư vấn học vụ chuyên sâu</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-icon btn-close-modal" id="closeApiModalBtn" aria-label="Đóng hộp thoại">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="api-status-card" id="modalApiStatusCard">
+          <span class="status-dot offline" id="modalApiDot"></span>
+          <span id="modalApiStatusText">Chưa cấu hình API Key — Đang dùng Chế độ Demo Offline</span>
+        </div>
+
+        <form id="apiSettingsForm">
+          <div class="form-group">
+            <label for="geminiApiKeyInput">Gemini API Key cá nhân</label>
+            <div class="password-input-wrap">
+              <input type="password" id="geminiApiKeyInput" placeholder="AIzaSy..." autocomplete="off" spellcheck="false" />
+              <button type="button" class="toggle-visibility-btn" id="toggleKeyVisibilityBtn" aria-label="Hiện/Ẩn API Key">
+                <i data-lucide="eye" id="toggleKeyIcon"></i>
+              </button>
+            </div>
+            <small class="form-hint">
+              Khóa API chỉ được lưu cục bộ trong <code>localStorage</code> trên trình duyệt của bạn, tuyệt đối không gửi lên máy chủ trung gian nào ngoài Google Gemini API.
+            </small>
+          </div>
+
+          <div class="form-group">
+            <label for="geminiModelSelect">Mô hình Gemini sử dụng</label>
+            <select id="geminiModelSelect">
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen (Mặc định — Nhanh &amp; thông minh)</option>
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Siêu nhanh, ít quá tải, tiết kiệm hạn mức)</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash (Ổn định, cân bằng tốc độ &amp; chất lượng)</option>
+            </select>
+            <small class="form-hint">
+              Nếu mô hình đang chọn bị quá tải tạm thời (HTTP 503), hệ thống sẽ tự động thử lại và chuyển sang mô hình dự phòng.
+            </small>
+          </div>
+
+          <div class="guide-box">
+            <h3><i data-lucide="help-circle"></i> Hướng dẫn 3 bước lấy Gemini API Key miễn phí</h3>
+            <ol class="guide-steps">
+              <li>
+                <strong>Bước 1:</strong> Truy cập <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio (aistudio.google.com/apikey)</a> và đăng nhập bằng tài khoản Google (Gmail).
+              </li>
+              <li>
+                <strong>Bước 2:</strong> Nhấn nút <strong>"Create API key"</strong> (Tạo khóa API), chọn dự án mặc định và sao chép chuỗi khóa bắt đầu bằng <code>AIza...</code>.
+              </li>
+              <li>
+                <strong>Bước 3:</strong> Dán khóa vào ô phía trên và nhấn <strong>"Lưu cài đặt"</strong> để kích hoạt Trợ lý AI trực tuyến ngay lập tức.
+              </li>
+            </ol>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-danger-outline" id="deleteApiKeyBtn">
+              <i data-lucide="trash-2"></i>
+              <span>Xóa API Key</span>
+            </button>
+            <div class="modal-actions-right">
+              <button type="button" class="btn btn-ghost" id="cancelApiModalBtn">Đóng</button>
+              <button type="submit" class="btn btn-primary">
+                <i data-lucide="save"></i>
+                <span>Lưu cài đặt</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== TOAST CONTAINER ======================== -->
+  <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Main Application Script -->
+  <script src="script.js" defer></script>
+</body>
+</html>
