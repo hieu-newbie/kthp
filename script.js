@@ -1,5 +1,5 @@
 /* ==========================================================================
-   HUSC IT K50 — Hệ thống Lập kế hoạch học tập 4 năm & Trợ lý Quy chế AI
+   HUSC IT K50 — Hệ thống Lộ trình 4 năm, GPA/CPA, TKB & Trợ lý Quy chế AI
    Pure Vanilla JavaScript (ES6+) — No frameworks / build tools
    ========================================================================== */
 
@@ -7,7 +7,7 @@
   'use strict';
 
   /* ========================================================================
-     1. DỮ LIỆU CỐT LÕI (TRÍCH XUẤT ĐẦY ĐỦ TỪ 3 SHEET EXCEL K50 CNTT HUSC)
+     1. DỮ LIỆU CỐT LÕI (TRÍCH XUẤT ĐẦY ĐỦ TỪ 3 SHEET EXCEL CNTT K50 HUSC)
      ======================================================================== */
 
   const GRADUATION_TARGET = 127;
@@ -24,7 +24,7 @@
   const VALID_MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
   const DEFAULT_MODEL = 'gemini-4-hydrogen';
 
-  // Sheet 1: Tổng quan lộ trình (8 học kỳ, Năm 1 - Năm 4)
+  // Sheet 1: Thông số tổng quan & Mục tiêu trọng tâm 8 học kỳ (Năm 1 – Năm 4)
   const SEMESTER_OVERVIEW = [
     {
       hocKy: 'Kỳ 1',
@@ -120,6 +120,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 5,
       trangThai: 'Đang học',
+      diemHe10: null,
       ghiChu: 'Môn nền tảng quan trọng (5 TC)'
     },
     {
@@ -131,6 +132,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Đang học',
+      diemHe10: null,
       ghiChu: 'Đại cương công nghệ'
     },
     {
@@ -142,6 +144,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Đang học',
+      diemHe10: null,
       ghiChu: 'Cơ sở mạng'
     },
     {
@@ -153,6 +156,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Đang học',
+      diemHe10: null,
       ghiChu: 'Cơ sở lập trình giao diện Web'
     },
     {
@@ -164,6 +168,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Đang học',
+      diemHe10: null,
       ghiChu: 'Toán nền tảng cho AI & Đồ họa'
     },
 
@@ -177,6 +182,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 2,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Nâng cao tư duy lập trình sau TIN2015'
     },
     {
@@ -188,6 +194,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Kiến thức phần cứng & hệ thống'
     },
     {
@@ -199,6 +206,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Toán nền tảng'
     },
     {
@@ -210,6 +218,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Tiền đề cho Cấu trúc dữ liệu & Thuật toán'
     },
     {
@@ -221,6 +230,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Lý luận chính trị (có thể học hè nếu cần)'
     },
     {
@@ -232,6 +242,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Đại cương kỹ năng'
     },
     {
@@ -243,6 +254,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 1,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Môn 1 tín chỉ nhẹ nhàng'
     },
 
@@ -256,6 +268,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 4,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Môn cốt lõi, ưu tiên học chắc (4 TC)'
     },
     {
@@ -267,6 +280,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Nền tảng phát triển phần mềm'
     },
     {
@@ -278,6 +292,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Tiền đề cho Hệ quản trị CSDL'
     },
     {
@@ -289,6 +304,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Tiền đề cho Khai phá dữ liệu & AI'
     },
     {
@@ -300,6 +316,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 2,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Lý luận chính trị'
     },
     {
@@ -311,6 +328,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 2,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Đại cương'
     },
     {
@@ -322,6 +340,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 2,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Đại cương'
     },
 
@@ -335,6 +354,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 4,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Học tiếp nối sau TIN3183 (4 TC)'
     },
     {
@@ -346,6 +366,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Chuẩn bị cho các đồ án phần mềm'
     },
     {
@@ -357,6 +378,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Cần thiết cho Mạng, Cloud, ATTT'
     },
     {
@@ -368,6 +390,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 2,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Làm quen nghiên cứu & viết báo cáo'
     },
     {
@@ -379,6 +402,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 2,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Lý luận chính trị'
     },
     {
@@ -390,6 +414,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 2,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Lý luận chính trị'
     },
     {
@@ -401,7 +426,8 @@
       loaiHP: 'Tự chọn',
       soTC: 3,
       trangThai: 'Chưa học',
-      ghiChu: 'Chọn theo định hướng ở mục Quy chế & Định hướng'
+      diemHe10: null,
+      ghiChu: 'Chọn theo định hướng ở mục AI & Quy chế'
     },
 
     // ===== KỲ 5 (Năm 3) — 6 môn, 18 TC =====
@@ -414,6 +440,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Môn chuyên ngành AI'
     },
     {
@@ -425,6 +452,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Môn chuyên ngành Dữ liệu'
     },
     {
@@ -436,6 +464,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 4,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Cơ sở An toàn thông tin (4 TC)'
     },
     {
@@ -447,6 +476,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Chuyên sâu mạng máy tính'
     },
     {
@@ -458,6 +488,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 2,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Hoàn tất khối Lý luận chính trị'
     },
     {
@@ -469,7 +500,8 @@
       loaiHP: 'Tự chọn',
       soTC: 3,
       trangThai: 'Chưa học',
-      ghiChu: 'Chọn theo định hướng ở mục Quy chế & Định hướng'
+      diemHe10: null,
+      ghiChu: 'Chọn theo định hướng ở mục AI & Quy chế'
     },
 
     // ===== KỲ 6 (Năm 3) — 5 môn, 17 TC =====
@@ -482,6 +514,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Quy trình & quản lý dự án CNTT'
     },
     {
@@ -493,6 +526,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Kiểm thử & đảm bảo chất lượng'
     },
     {
@@ -504,6 +538,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 4,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Đồ án nhóm thực tế (4 TC)'
     },
     {
@@ -515,6 +550,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 4,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Đồ án/ứng dụng IoT (4 TC)'
     },
     {
@@ -526,6 +562,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Chuyên sâu AI (tùy hướng chuyên ngành)'
     },
 
@@ -539,6 +576,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 4,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Đồ án chuyên ngành AI (4 TC)'
     },
     {
@@ -550,6 +588,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 4,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Chuyên sâu bảo mật (4 TC)'
     },
     {
@@ -561,6 +600,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Dự án thực tế mạng'
     },
     {
@@ -572,6 +612,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Đồ án chuyên ngành ATTT'
     },
     {
@@ -583,6 +624,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 3,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Chuyên sâu ATTT (tùy hướng chuyên ngành)'
     },
 
@@ -596,6 +638,7 @@
       loaiHP: 'Bắt buộc',
       soTC: 4,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: 'Thực tập tại doanh nghiệp (4 TC)'
     },
     {
@@ -607,6 +650,7 @@
       loaiHP: 'Tự chọn',
       soTC: 10,
       trangThai: 'Chưa học',
+      diemHe10: null,
       ghiChu: '10 TC tốt nghiệp để ra trường đúng hạn'
     }
   ];
@@ -619,40 +663,15 @@
       shortName: 'Web & Phần mềm',
       icon: 'code-2',
       className: 'track-web',
-      description: 'Xây dựng nền tảng Full-stack, Backend API, Mobile App và tư duy kiến trúc phần mềm sạch.',
+      description: 'Xây dựng nền tảng Full-stack, Backend API, Mobile App và kiến trúc phần mềm sạch.',
       defaultElective1: 'TIN4613',
       defaultElective2: 'TIN4253',
       electives: [
-        {
-          maHP: 'TIN4613',
-          tenHP: 'Lập trình ứng dụng Web',
-          soTC: 3,
-          lyDo: 'Nền tảng Full-stack / Backend thực tế'
-        },
-        {
-          maHP: 'TIN4483',
-          tenHP: 'Xây dựng ứng dụng với .NET Framework',
-          soTC: 3,
-          lyDo: 'Phổ biến tại nhiều doanh nghiệp phần mềm'
-        },
-        {
-          maHP: 'TIN4893',
-          tenHP: 'Thiết kế và xây dựng API',
-          soTC: 3,
-          lyDo: 'Kỹ năng cốt lõi cho Backend & Microservices'
-        },
-        {
-          maHP: 'TIN4903',
-          tenHP: 'Lập trình ứng dụng di động',
-          soTC: 3,
-          lyDo: 'Mở rộng sang mảng Mobile (Android/iOS/Flutter)'
-        },
-        {
-          maHP: 'TIN4253',
-          tenHP: 'Mẫu thiết kế',
-          soTC: 3,
-          lyDo: 'Viết code sạch, dễ bảo trì & vượt phỏng vấn'
-        }
+        { maHP: 'TIN4613', tenHP: 'Lập trình ứng dụng Web', soTC: 3, lyDo: 'Nền tảng Full-stack / Backend thực tế' },
+        { maHP: 'TIN4483', tenHP: 'Xây dựng ứng dụng với .NET Framework', soTC: 3, lyDo: 'Phổ biến tại nhiều doanh nghiệp phần mềm' },
+        { maHP: 'TIN4893', tenHP: 'Thiết kế và xây dựng API', soTC: 3, lyDo: 'Kỹ năng cốt lõi cho Backend & Microservices' },
+        { maHP: 'TIN4903', tenHP: 'Lập trình ứng dụng di động', soTC: 3, lyDo: 'Mở rộng sang mảng Mobile (Android/iOS/Flutter)' },
+        { maHP: 'TIN4253', tenHP: 'Mẫu thiết kế', soTC: 3, lyDo: 'Viết code sạch, dễ bảo trì & vượt phỏng vấn' }
       ]
     },
     {
@@ -661,34 +680,14 @@
       shortName: 'AI & Khoa học Dữ liệu',
       icon: 'brain-circuit',
       className: 'track-ai',
-      description: 'Chuyên sâu Machine Learning, xử lý ngôn ngữ tự nhiên (LLM), Thị giác máy tính và Big Data.',
+      description: 'Chuyên sâu Machine Learning, xử lý ngôn ngữ tự nhiên (LLM), Thị giác máy tính & Big Data.',
       defaultElective1: 'TIN4623',
       defaultElective2: 'TIN4633',
       electives: [
-        {
-          maHP: 'TIN4623',
-          tenHP: 'Học máy',
-          soTC: 3,
-          lyDo: 'Môn nền tảng bắt buộc phải biết nếu theo AI'
-        },
-        {
-          maHP: 'TIN4633',
-          tenHP: 'Xử lý ngôn ngữ tự nhiên',
-          soTC: 3,
-          lyDo: 'Ứng dụng cho Chatbot, LLM, phân tích văn bản'
-        },
-        {
-          maHP: 'TIN4213',
-          tenHP: 'Xử lý ảnh số',
-          soTC: 3,
-          lyDo: 'Bổ trợ trực tiếp cho Thị giác máy tính'
-        },
-        {
-          maHP: 'TIN4943',
-          tenHP: 'Xử lý dữ liệu lớn',
-          soTC: 3,
-          lyDo: 'Kỹ năng Data Engineering (Big Data)'
-        }
+        { maHP: 'TIN4623', tenHP: 'Học máy', soTC: 3, lyDo: 'Môn nền tảng bắt buộc phải biết nếu theo AI' },
+        { maHP: 'TIN4633', tenHP: 'Xử lý ngôn ngữ tự nhiên', soTC: 3, lyDo: 'Ứng dụng cho Chatbot, LLM, phân tích văn bản' },
+        { maHP: 'TIN4213', tenHP: 'Xử lý ảnh số', soTC: 3, lyDo: 'Bổ trợ trực tiếp cho Thị giác máy tính' },
+        { maHP: 'TIN4943', tenHP: 'Xử lý dữ liệu lớn', soTC: 3, lyDo: 'Kỹ năng Data Engineering (Big Data)' }
       ]
     },
     {
@@ -701,35 +700,14 @@
       defaultElective1: 'TIN3193',
       defaultElective2: 'TIN4803',
       electives: [
-        {
-          maHP: 'TIN3193',
-          tenHP: 'Lập trình an toàn',
-          soTC: 3,
-          lyDo: 'Phòng chống lỗ hổng ngay từ khâu viết code'
-        },
-        {
-          maHP: 'TIN4513',
-          tenHP: 'Bảo mật thông tin',
-          soTC: 3,
-          lyDo: 'Kiến thức cốt lõi về mã hóa & bảo vệ hệ thống'
-        },
-        {
-          maHP: 'TIN4803',
-          tenHP: 'Bảo mật Web',
-          soTC: 3,
-          lyDo: 'Thực chiến tìm & vá lỗi OWASP Top 10'
-        },
-        {
-          maHP: 'TIN4933',
-          tenHP: 'Điện toán đám mây',
-          soTC: 3,
-          lyDo: 'Xu hướng hạ tầng Cloud / DevOps hiện đại'
-        }
+        { maHP: 'TIN3193', tenHP: 'Lập trình an toàn', soTC: 3, lyDo: 'Phòng chống lỗ hổng ngay từ khâu viết code' },
+        { maHP: 'TIN4513', tenHP: 'Bảo mật thông tin', soTC: 3, lyDo: 'Kiến thức cốt lõi về mã hóa & bảo vệ hệ thống' },
+        { maHP: 'TIN4803', tenHP: 'Bảo mật Web', soTC: 3, lyDo: 'Thực chiến tìm & vá lỗi OWASP Top 10' },
+        { maHP: 'TIN4933', tenHP: 'Điện toán đám mây', soTC: 3, lyDo: 'Xu hướng hạ tầng Cloud / DevOps hiện đại' }
       ]
     }
   ];
 
-  // Map tra cứu nhanh môn tự chọn theo mã
   const ELECTIVE_CATALOG = new Map();
   CAREER_TRACKS.forEach((track) => {
     track.electives.forEach((item) => {
@@ -737,7 +715,7 @@
     });
   });
 
-  // Sheet 3: 3 Nguyên tắc vàng tốt nghiệp đúng hạn / sớm 3.5 năm
+  // Sheet 3: 3 Nguyên tắc vàng
   const GOLDEN_PRINCIPLES = [
     {
       stt: 1,
@@ -762,7 +740,7 @@
     }
   ];
 
-  // Tùy chọn Kỳ 8 (10 TC)
+  // Tùy chọn tốt nghiệp Kỳ 8
   const CAPSTONE_CONFIG = {
     thesis: {
       maHP: 'TIN4019',
@@ -776,7 +754,7 @@
       tenHP: '3 Chuyên đề tốt nghiệp thay thế Khóa luận',
       soTC: 10,
       ghiChu: 'Linh hoạt cho sinh viên đi làm sớm: TIN4054 (4 TC) + TIN4713 (3 TC) + TIN4723 (3 TC) = 10 TC',
-      summary: 'Thay thế Khóa luận bằng 3 Chuyên đề tốt nghiệp tổng cộng 10 tín chỉ, dễ sắp xếp song song lịch đi làm:',
+      summary: 'Thay thế Khóa luận bằng 3 Chuyên đề tốt nghiệp tổng cộng 10 tín chỉ:',
       breakdown: [
         { code: 'TIN4054', label: 'Chuyên đề tốt nghiệp 1', credits: 4 },
         { code: 'TIN4713', label: 'Chuyên đề tốt nghiệp 2', credits: 3 },
@@ -785,25 +763,202 @@
     }
   };
 
+  // Cấu hình khung tiết & buổi cho Thời khóa biểu (Tiết 1–12)
+  const DAY_LABELS = {
+    2: 'Thứ 2',
+    3: 'Thứ 3',
+    4: 'Thứ 4',
+    5: 'Thứ 5',
+    6: 'Thứ 6',
+    7: 'Thứ 7',
+    8: 'Chủ nhật'
+  };
+
+  const PERIOD_TIMES = {
+    1: { start: '07:00', end: '07:50' },
+    2: { start: '07:55', end: '08:45' },
+    3: { start: '08:50', end: '09:40' },
+    4: { start: '09:50', end: '10:40' },
+    5: { start: '10:45', end: '11:35' },
+    6: { start: '13:00', end: '13:50' },
+    7: { start: '13:55', end: '14:45' },
+    8: { start: '14:50', end: '15:40' },
+    9: { start: '15:50', end: '16:40' },
+    10: { start: '16:45', end: '17:35' },
+    11: { start: '18:00', end: '18:50' },
+    12: { start: '18:55', end: '19:45' }
+  };
+
+  const TIMETABLE_SESSIONS = [
+    { key: 'morning', label: 'Buổi Sáng', range: 'Tiết 1 – 5', time: '07:00 – 11:35', min: 1, max: 5 },
+    { key: 'afternoon', label: 'Buổi Chiều', range: 'Tiết 6 – 10', time: '13:00 – 17:35', min: 6, max: 10 },
+    { key: 'evening', label: 'Buổi Tối', range: 'Tiết 11 – 12', time: '18:00 – 19:45', min: 11, max: 12 }
+  ];
+
+  const VALID_COLORS = ['blue', 'emerald', 'violet', 'amber', 'rose', 'cyan'];
+
+  const SAMPLE_KY1_TIMETABLE = [
+    {
+      id: 'sample-1',
+      maHP: 'TIN2015',
+      tenHP: 'Ngôn ngữ lập trình (Lý thuyết)',
+      day: 2,
+      startPeriod: 1,
+      endPeriod: 3,
+      room: 'E302',
+      lecturer: 'TS. Nguyễn Hoàng Hà',
+      color: 'blue'
+    },
+    {
+      id: 'sample-2',
+      maHP: 'TOA1023',
+      tenHP: 'Đại số tuyến tính',
+      day: 2,
+      startPeriod: 6,
+      endPeriod: 8,
+      room: 'B204',
+      lecturer: 'ThS. Trần Minh Khoa',
+      color: 'amber'
+    },
+    {
+      id: 'sample-3',
+      maHP: 'TIN3173',
+      tenHP: 'Lập trình Front - End',
+      day: 3,
+      startPeriod: 1,
+      endPeriod: 3,
+      room: 'Lab 2 - Nhà G',
+      lecturer: 'ThS. Lê Quốc Bảo',
+      color: 'emerald'
+    },
+    {
+      id: 'sample-4',
+      maHP: 'PDT1053',
+      tenHP: 'Nhập môn công nghệ số, AI & ứng dụng',
+      day: 4,
+      startPeriod: 2,
+      endPeriod: 4,
+      room: 'C301',
+      lecturer: 'TS. Phạm Thị Thu Hà',
+      color: 'violet'
+    },
+    {
+      id: 'sample-5',
+      maHP: 'TIN2015',
+      tenHP: 'Ngôn ngữ lập trình (Thực hành Lab)',
+      day: 5,
+      startPeriod: 6,
+      endPeriod: 8,
+      room: 'Lab 1 - Nhà G',
+      lecturer: 'TS. Nguyễn Hoàng Hà',
+      color: 'blue'
+    },
+    {
+      id: 'sample-6',
+      maHP: 'TIN3123',
+      tenHP: 'Mạng máy tính',
+      day: 6,
+      startPeriod: 1,
+      endPeriod: 3,
+      room: 'E401',
+      lecturer: 'ThS. Võ Đình Trung',
+      color: 'cyan'
+    }
+  ];
+
+  const SAMPLE_KY1_SCORES = {
+    1: 8.6, // TIN2015 (5 TC) -> A (4.0)
+    2: 8.2, // PDT1053 (3 TC) -> B+ (3.5)
+    3: 7.4, // TIN3123 (3 TC) -> B (3.0)
+    4: 8.8, // TIN3173 (3 TC) -> A (4.0)
+    5: 6.8  // TOA1023 (3 TC) -> C+ (2.5)
+  };
+
   /* ========================================================================
-     2. QUẢN LÝ TRẠNG THÁI & LƯU TRỮ LOCALSTORAGE
+     2. QUY ĐỔI THANG ĐIỂM 8 BẬC & XẾP LOẠI HỌC LỰC
+     ======================================================================== */
+
+  function convertScore10(rawScore) {
+    if (rawScore === null || rawScore === undefined || rawScore === '') return null;
+    const num = Number(rawScore);
+    if (!Number.isFinite(num)) return null;
+    const s = Math.round(Math.min(10, Math.max(0, num)) * 10) / 10;
+
+    if (s >= 8.5) return { score10: s, letter: 'A', gpa4: 4.0, cls: 'grade-a', passed: true };
+    if (s >= 8.0) return { score10: s, letter: 'B+', gpa4: 3.5, cls: 'grade-bp', passed: true };
+    if (s >= 7.0) return { score10: s, letter: 'B', gpa4: 3.0, cls: 'grade-b', passed: true };
+    if (s >= 6.5) return { score10: s, letter: 'C+', gpa4: 2.5, cls: 'grade-cp', passed: true };
+    if (s >= 5.5) return { score10: s, letter: 'C', gpa4: 2.0, cls: 'grade-c', passed: true };
+    if (s >= 5.0) return { score10: s, letter: 'D+', gpa4: 1.5, cls: 'grade-dp', passed: true };
+    if (s >= 4.0) return { score10: s, letter: 'D', gpa4: 1.0, cls: 'grade-d', passed: true };
+    return { score10: s, letter: 'F', gpa4: 0.0, cls: 'grade-f', passed: false };
+  }
+
+  function getAcademicRank(cpa4) {
+    if (cpa4 === null || cpa4 === undefined || !Number.isFinite(cpa4)) {
+      return { label: 'Chưa có điểm', cls: 'rank-none' };
+    }
+    if (cpa4 >= 3.6) return { label: 'Xuất sắc', cls: 'rank-xs' };
+    if (cpa4 >= 3.2) return { label: 'Giỏi', cls: 'rank-gioi' };
+    if (cpa4 >= 2.5) return { label: 'Khá', cls: 'rank-kha' };
+    if (cpa4 >= 2.0) return { label: 'Trung bình', cls: 'rank-tb' };
+    return { label: 'Yếu (Cảnh báo)', cls: 'rank-yeu' };
+  }
+
+  function describeRequiredGpa4(reqGpa) {
+    if (reqGpa >= 3.85) return 'hầu hết toàn điểm A (8.5+)';
+    if (reqGpa >= 3.5) return 'đa số điểm A và B+ (từ 8.0+)';
+    if (reqGpa >= 3.0) return 'chủ yếu điểm B và B+ (từ 7.0–8.4)';
+    if (reqGpa >= 2.5) return 'trung bình mức C+ và B (từ 6.5+)';
+    if (reqGpa >= 2.0) return 'duy trì mức C trở lên (từ 5.5+)';
+    return 'chỉ cần đạt qua môn ổn định (từ D+ / C trở lên)';
+  }
+
+  /* ========================================================================
+     3. QUẢN LÝ TRẠNG THÁI & LƯU TRỮ LOCALSTORAGE
      ======================================================================== */
 
   function createDefaultState() {
     const statuses = {};
+    const scores = {};
     INITIAL_COURSES.forEach((c) => {
       statuses[c.id] = c.trangThai;
+      scores[c.id] = null;
     });
     return {
-      statuses, // { [courseId]: 'Chưa học' | 'Đang học' | 'Đã qua' }
-      electives: {
-        26: '', // Tự chọn 1 (Kỳ 4)
-        32: ''  // Tự chọn 2 (Kỳ 5)
-      },
-      capstoneMode: 'thesis', // 'thesis' | 'topics'
-      activeTrack: '', // '' | 'web' | 'ai' | 'sec'
+      statuses,
+      scores, // { [courseId]: number | null }
+      electives: { 26: '', 32: '' },
+      capstoneMode: 'thesis',
+      activeTrack: '',
+      timetable: [], // Array of schedule entries
       updatedAt: new Date().toISOString()
     };
+  }
+
+  function sanitizeTimetable(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    return rawList
+      .filter((item) => item && typeof item === 'object')
+      .map((item, idx) => {
+        const day = Number(item.day);
+        const sp = Number(item.startPeriod);
+        const ep = Number(item.endPeriod);
+        const validDay = day >= 2 && day <= 8 ? day : 2;
+        const validStart = sp >= 1 && sp <= 12 ? sp : 1;
+        const validEnd = ep >= validStart && ep <= 12 ? ep : validStart;
+        return {
+          id: String(item.id || `tt-${Date.now()}-${idx}`),
+          maHP: String(item.maHP || '').trim().slice(0, 24),
+          tenHP: String(item.tenHP || 'Học phần').trim().slice(0, 120),
+          day: validDay,
+          startPeriod: validStart,
+          endPeriod: validEnd,
+          room: String(item.room || '').trim().slice(0, 50),
+          lecturer: String(item.lecturer || '').trim().slice(0, 80),
+          color: VALID_COLORS.includes(item.color) ? item.color : 'blue'
+        };
+      });
   }
 
   function loadState() {
@@ -823,6 +978,12 @@
           }
         });
       }
+      if (parsed.scores && typeof parsed.scores === 'object') {
+        INITIAL_COURSES.forEach((c) => {
+          const conv = convertScore10(parsed.scores[c.id]);
+          merged.scores[c.id] = conv ? conv.score10 : null;
+        });
+      }
       if (parsed.electives && typeof parsed.electives === 'object') {
         if (typeof parsed.electives[26] === 'string' && (parsed.electives[26] === '' || ELECTIVE_CATALOG.has(parsed.electives[26]))) {
           merged.electives[26] = parsed.electives[26];
@@ -837,10 +998,11 @@
       if (['', 'web', 'ai', 'sec'].includes(parsed.activeTrack)) {
         merged.activeTrack = parsed.activeTrack;
       }
+      merged.timetable = sanitizeTimetable(parsed.timetable);
       merged.updatedAt = parsed.updatedAt || new Date().toISOString();
       return merged;
     } catch (err) {
-      console.warn('Không thể đọc dữ liệu localStorage, khôi phục mặc định:', err);
+      console.warn('Lỗi đọc localStorage, khôi phục mặc định:', err);
       return fallback;
     }
   }
@@ -849,7 +1011,7 @@
     appState.updatedAt = new Date().toISOString();
     try {
       localStorage.setItem(STORAGE_KEYS.STATE, JSON.stringify(appState));
-    } catch (err) {
+    } catch {
       showToast('Không thể lưu vào localStorage (bộ nhớ trình duyệt đầy hoặc bị chặn).', 'error');
     }
   }
@@ -886,7 +1048,7 @@
     }
   }
 
-  // Biến trạng thái ứng dụng
+  // Runtime App Variables
   let appState = loadState();
   let currentSection = 'dashboard';
   let activeSemesterTab = 'all';
@@ -894,25 +1056,32 @@
   let typeFilter = 'all';
   let statusFilter = 'all';
   let creditsChartInstance = null;
-  let chatHistory = []; // Lưu hội thoại phiên hiện tại cho Gemini multi-turn
+  let gpaChartInstance = null;
+  let chatHistory = [];
   let isAiSending = false;
+  let whatIfRows = [];
+  let targetRemainingOverridden = false;
+  let selectedScheduleColor = 'blue';
 
   /* ========================================================================
-     3. HÀM TÍNH TOÁN & XỬ LÝ HỌC PHẦN (DERIVED DATA)
+     4. TÍNH TOÁN DỮ LIỆU HỌC TẬP, ĐIỂM SỐ & XUNG ĐỘT TKB
      ======================================================================== */
 
   function getResolvedCourses() {
     return INITIAL_COURSES.map((base) => {
+      const diemHe10 = appState.scores[base.id] ?? null;
+      const gradeInfo = convertScore10(diemHe10);
       const course = {
         ...base,
         trangThai: appState.statuses[base.id] || base.trangThai,
+        diemHe10: gradeInfo ? gradeInfo.score10 : null,
+        gradeInfo,
         isPrereq: CORE_PREREQUISITES.includes(base.maHP),
         isElectiveSlot: base.id === 26 || base.id === 32,
         isCapstoneSlot: base.id === 44,
         selectedElectiveCode: ''
       };
 
-      // Tùy chỉnh môn Tự chọn 1 (Kỳ 4) và Tự chọn 2 (Kỳ 5)
       if (course.isElectiveSlot) {
         const chosenCode = appState.electives[base.id] || '';
         course.selectedElectiveCode = chosenCode;
@@ -924,7 +1093,6 @@
         }
       }
 
-      // Tùy chỉnh phương án Kỳ 8: Khóa luận (TIN4019) vs 3 Chuyên đề TN
       if (course.isCapstoneSlot) {
         const cfg = CAPSTONE_CONFIG[appState.capstoneMode] || CAPSTONE_CONFIG.thesis;
         course.maHP = cfg.maHP;
@@ -944,6 +1112,15 @@
     let studyingCount = 0;
     let notStartedCount = 0;
 
+    let gradedCredits = 0;
+    let qualityPoints4 = 0;
+    let qualityPoints10 = 0;
+    let gradedCourseCount = 0;
+
+    const highGradeCourses = [];
+    const lowGradeCourses = [];
+    const failedCourses = [];
+
     const bySemester = {};
     SEMESTER_OVERVIEW.forEach((s) => {
       bySemester[s.hocKy] = {
@@ -954,7 +1131,13 @@
         passedCount: 0,
         studyingCount: 0,
         totalCredits: 0,
-        totalCount: 0
+        totalCount: 0,
+        gradedCredits: 0,
+        gradedCount: 0,
+        qp4: 0,
+        qp10: 0,
+        gpa4: null,
+        gpa10: null
       };
     });
 
@@ -979,7 +1162,35 @@
         bucket.notStartedCredits += c.soTC;
         bucket.notStartedCount += 1;
       }
+
+      if (c.gradeInfo) {
+        gradedCredits += c.soTC;
+        qualityPoints4 += c.gradeInfo.gpa4 * c.soTC;
+        qualityPoints10 += c.gradeInfo.score10 * c.soTC;
+        gradedCourseCount += 1;
+
+        bucket.gradedCredits += c.soTC;
+        bucket.gradedCount += 1;
+        bucket.qp4 += c.gradeInfo.gpa4 * c.soTC;
+        bucket.qp10 += c.gradeInfo.score10 * c.soTC;
+
+        if (c.gradeInfo.score10 >= 8.0) highGradeCourses.push(c);
+        if (c.gradeInfo.score10 < 5.5) lowGradeCourses.push(c);
+        if (!c.gradeInfo.passed) failedCourses.push(c);
+      }
     });
+
+    SEMESTER_OVERVIEW.forEach((s) => {
+      const b = bySemester[s.hocKy];
+      if (b.gradedCredits > 0) {
+        b.gpa4 = b.qp4 / b.gradedCredits;
+        b.gpa10 = b.qp10 / b.gradedCredits;
+      }
+    });
+
+    const cpa4 = gradedCredits > 0 ? qualityPoints4 / gradedCredits : null;
+    const cpa10 = gradedCredits > 0 ? qualityPoints10 / gradedCredits : null;
+    const rank = getAcademicRank(cpa4);
 
     const remainingCredits = Math.max(0, GRADUATION_TARGET - passedCredits);
     const surplusCredits = Math.max(0, passedCredits - GRADUATION_TARGET);
@@ -1007,9 +1218,84 @@
       isEligible,
       bySemester,
       prereqCourses,
-      unpassedPrereqs
+      unpassedPrereqs,
+      gradedCredits,
+      gradedCourseCount,
+      qualityPoints4,
+      qualityPoints10,
+      cpa4,
+      cpa10,
+      rank,
+      highGradeCourses,
+      lowGradeCourses,
+      failedCourses
     };
   }
+
+  function findTimetableConflicts(list = appState.timetable) {
+    const conflicts = [];
+    const conflictIds = new Set();
+    for (let i = 0; i < list.length; i += 1) {
+      for (let j = i + 1; j < list.length; j += 1) {
+        const a = list[i];
+        const b = list[j];
+        if (a.day === b.day && a.startPeriod <= b.endPeriod && a.endPeriod >= b.startPeriod) {
+          conflicts.push([a, b]);
+          conflictIds.add(a.id);
+          conflictIds.add(b.id);
+        }
+      }
+    }
+    return { conflicts, conflictIds };
+  }
+
+  function findConflictsForCandidate(candidate, excludeId = '') {
+    return appState.timetable.filter(
+      (item) =>
+        item.id !== excludeId &&
+        item.day === candidate.day &&
+        candidate.startPeriod <= item.endPeriod &&
+        candidate.endPeriod >= item.startPeriod
+    );
+  }
+
+  function computeTimetableStats() {
+    const list = appState.timetable;
+    const totalSessions = list.length;
+    const totalPeriods = list.reduce((sum, x) => sum + (x.endPeriod - x.startPeriod + 1), 0);
+    const periodsByDay = { 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0 };
+    const uniqueCourses = new Set();
+
+    list.forEach((item) => {
+      periodsByDay[item.day] += item.endPeriod - item.startPeriod + 1;
+      uniqueCourses.add(item.maHP || item.tenHP);
+    });
+
+    let busiestDay = null;
+    let maxDayPeriods = 0;
+    Object.entries(periodsByDay).forEach(([day, count]) => {
+      if (count > maxDayPeriods) {
+        maxDayPeriods = count;
+        busiestDay = Number(day);
+      }
+    });
+
+    const { conflicts, conflictIds } = findTimetableConflicts(list);
+    return {
+      totalSessions,
+      totalPeriods,
+      uniqueCourseCount: uniqueCourses.size,
+      periodsByDay,
+      busiestDay,
+      maxDayPeriods,
+      conflicts,
+      conflictIds
+    };
+  }
+
+  /* ========================================================================
+     5. TIỆN ÍCH CHUNG
+     ======================================================================== */
 
   function normalizeVietnamese(str) {
     return (str || '')
@@ -1047,6 +1333,12 @@
     return 'circle-dashed';
   }
 
+  function getPeriodTimeRange(startP, endP) {
+    const s = PERIOD_TIMES[startP]?.start || '';
+    const e = PERIOD_TIMES[endP]?.end || '';
+    return s && e ? `${s}–${e}` : '';
+  }
+
   function refreshIcons() {
     if (window.lucide && typeof window.lucide.createIcons === 'function') {
       window.lucide.createIcons();
@@ -1054,69 +1346,83 @@
   }
 
   /* ========================================================================
-     4. RENDER PHÂN HỆ 1: DASHBOARD TỔNG QUAN & BIỂU ĐỒ CHART.JS
+     6. RENDER MODULE 1: DASHBOARD TỔNG QUAN & 2 BIỂU ĐỒ CHART.JS
      ======================================================================== */
 
   function renderDashboard() {
     const courses = getResolvedCourses();
     const stats = computeStats(courses);
 
-    // 4 thẻ KPI
-    document.getElementById('kpiTargetCredits').textContent = `${GRADUATION_TARGET} TC`;
-    document.getElementById('kpiPassedCredits').textContent = `${stats.passedCredits} TC`;
-    document.getElementById('kpiPassedSub').textContent = `${stats.passedCount} / ${courses.length} học phần đã hoàn thành`;
+    // 4 KPI Cards
+    document.getElementById('kpiPassedRatio').textContent = `${stats.passedCredits} / ${GRADUATION_TARGET} TC`;
+    document.getElementById('kpiPassedSub').textContent = `${stats.passedCount} / ${courses.length} học phần đã qua (${stats.progressPercent.toFixed(1)}%)`;
 
     document.getElementById('kpiStudyingCredits').textContent = `${stats.studyingCredits} TC`;
     document.getElementById('kpiStudyingSub').textContent = `${stats.studyingCount} học phần đang theo học`;
 
     document.getElementById('kpiRemainingCredits').textContent = `${stats.remainingCredits} TC`;
-    const remainingSub = document.getElementById('kpiRemainingSub');
-    if (stats.isEligible) {
-      remainingSub.textContent =
-        stats.surplusCredits > 0
-          ? `Đã đạt mốc 127 TC (dư +${stats.surplusCredits} TC dự phòng)`
-          : 'Đã đạt đúng mốc tối thiểu 127 tín chỉ!';
+    document.getElementById('kpiRemainingSub').textContent = stats.isEligible
+      ? stats.surplusCredits > 0
+        ? `Đạt mốc 127 TC (dư +${stats.surplusCredits} TC dự phòng)`
+        : 'Đạt đúng mốc tối thiểu 127 tín chỉ!'
+      : `Lộ trình chuẩn 139 TC (dư 12 TC)`;
+
+    const cpa4El = document.getElementById('kpiCpa4');
+    const rankBadge = document.getElementById('kpiRankBadge');
+    const cpa10Sub = document.getElementById('kpiCpa10Sub');
+    if (stats.cpa4 !== null) {
+      cpa4El.textContent = stats.cpa4.toFixed(2);
+      rankBadge.textContent = stats.rank.label;
+      rankBadge.className = `rank-pill ${stats.rank.cls}`;
+      cpa10Sub.textContent = `Hệ 10: ${stats.cpa10.toFixed(2)} · ${stats.gradedCredits} TC có điểm`;
     } else {
-      remainingSub.textContent = `Cần thêm ${stats.remainingCredits} TC so với mốc 127 TC`;
+      cpa4El.textContent = '--';
+      rankBadge.textContent = 'Chưa có điểm';
+      rankBadge.className = 'rank-pill rank-none';
+      cpa10Sub.textContent = 'Hệ 10: -- · Nhập điểm ở Lộ trình';
     }
 
-    // Thanh tiến độ (Progress Bar)
+    // Progress Bar
     const pctText = `${stats.progressPercent.toFixed(1)}%`;
     document.getElementById('progressPercentLabel').textContent = pctText;
-
     const passedBarWidth = Math.min(100, stats.progressPercent);
     const studyingBarWidth = Math.max(0, Math.min(100 - passedBarWidth, (stats.studyingCredits / GRADUATION_TARGET) * 100));
-
     document.getElementById('progressBarPassed').style.width = `${passedBarWidth}%`;
     document.getElementById('progressBarStudying').style.width = `${studyingBarWidth}%`;
-
-    const trackEl = document.getElementById('progressTrack');
-    trackEl.setAttribute('aria-valuenow', Math.min(100, Math.round(stats.progressPercent)));
-
-    const eligibleBadge = document.getElementById('graduationEligibleBadge');
-    eligibleBadge.classList.toggle('hidden', !stats.isEligible);
+    document.getElementById('progressTrack').setAttribute('aria-valuenow', Math.min(100, Math.round(stats.progressPercent)));
+    document.getElementById('graduationEligibleBadge').classList.toggle('hidden', !stats.isEligible);
 
     const summaryText = document.getElementById('progressSummaryText');
-    if (stats.isEligible) {
-      summaryText.innerHTML = `Chúc mừng! Bạn đã tích lũy <strong>${stats.passedCredits} / ${GRADUATION_TARGET} TC</strong> (${pctText}), hoàn thành điều kiện số lượng tín chỉ tốt nghiệp.`;
-    } else {
-      summaryText.innerHTML = `Đã tích lũy <strong>${stats.passedCredits} / ${GRADUATION_TARGET} TC</strong>. Nếu qua toàn bộ <strong>${stats.studyingCredits} TC</strong> đang học, bạn sẽ đạt <strong>${stats.projectedCredits} / ${GRADUATION_TARGET} TC</strong> (${stats.projectedPercent.toFixed(1)}%).`;
-    }
+    summaryText.innerHTML = stats.isEligible
+      ? `Chúc mừng! Bạn đã tích lũy <strong>${stats.passedCredits} / ${GRADUATION_TARGET} TC</strong> (${pctText}), hoàn thành điều kiện tín chỉ xét tốt nghiệp.`
+      : `Đã tích lũy <strong>${stats.passedCredits} / ${GRADUATION_TARGET} TC</strong>. Nếu qua toàn bộ <strong>${stats.studyingCredits} TC</strong> đang học, bạn sẽ đạt <strong>${stats.projectedCredits} / ${GRADUATION_TARGET} TC</strong> (${stats.projectedPercent.toFixed(1)}%).`;
 
     document.getElementById('legendPassed').textContent = `${stats.passedCredits} TC`;
     document.getElementById('legendStudying').textContent = `${stats.studyingCredits} TC`;
     document.getElementById('legendNotStarted').textContent = `${stats.notStartedCredits} TC`;
-
     const activeTrackObj = CAREER_TRACKS.find((t) => t.id === appState.activeTrack);
     document.getElementById('activeTrackLabel').textContent = activeTrackObj ? activeTrackObj.shortName : 'Chưa chọn';
 
-    // Khối cảnh báo thông minh 4 môn tiên quyết
+    // Cảnh báo học vụ CPA < 2.0
+    const cpaWarnBox = document.getElementById('cpaWarningBox');
+    const isCpaWarning = stats.cpa4 !== null && stats.cpa4 < 2.0;
+    cpaWarnBox.classList.toggle('hidden', !isCpaWarning);
+    if (isCpaWarning) {
+      document.getElementById('cpaWarningTitle').textContent = `Cảnh báo học vụ: CPA tích lũy đang ở mức ${stats.cpa4.toFixed(2)} / 4.0 (< 2.00)`;
+      const lowCodes = stats.lowGradeCourses.map((c) => `${c.maHP} (${c.gradeInfo.letter})`).join(', ');
+      document.getElementById('cpaWarningDesc').textContent = lowCodes
+        ? `CPA dưới 2.00 có nguy cơ bị giới hạn tín chỉ đăng ký (tối đa 14 TC/kỳ). Ưu tiên học lại/cải thiện các môn: ${lowCodes}.`
+        : 'CPA dưới 2.00 sẽ không đủ điều kiện xét tốt nghiệp. Hãy sử dụng Công cụ GPA/CPA để lập mục tiêu kéo điểm.';
+    }
+
+    // Cảnh báo 4 môn tiên quyết
     renderPrereqAlert(stats);
 
-    // Biểu đồ Chart.js 8 học kỳ
+    // 2 Biểu đồ Chart.js
     renderCreditsChart(stats);
+    renderGpaTrendChart(stats);
 
-    // Danh sách mục tiêu trọng tâm 8 học kỳ
+    // 8 Học kỳ tổng quan
     renderSemesterOverviewList(stats);
   }
 
@@ -1128,53 +1434,48 @@
     const chipsContainer = document.getElementById('prereqChipsContainer');
 
     const unpassedCount = stats.unpassedPrereqs.length;
-
     if (unpassedCount === 0) {
       box.classList.remove('warning');
       box.classList.add('success');
       iconEl.innerHTML = '<i data-lucide="shield-check"></i>';
       titleEl.textContent = 'Tuyệt vời! Bạn đã hoàn thành trọn vẹn 4/4 môn tiên quyết cốt lõi';
-      descEl.textContent =
-        'Bạn đã mở khóa an toàn chuỗi đồ án chuyên ngành Năm 3–4 (TIN2015, TIN3084, TIN3183, TIN3044). Hãy duy trì phong độ!';
+      descEl.textContent = 'Bạn đã mở khóa an toàn chuỗi đồ án chuyên ngành Năm 3–4 (TIN2015, TIN3084, TIN3183, TIN3044).';
     } else {
       box.classList.remove('success');
       box.classList.add('warning');
       iconEl.innerHTML = '<i data-lucide="alert-triangle"></i>';
       titleEl.textContent = `Cảnh báo thông minh: Còn ${unpassedCount}/4 môn tiên quyết cốt lõi chưa qua`;
       descEl.textContent =
-        'Nguyên tắc vàng #1: Không để nợ TIN2015 (5 TC), TIN3084 (4 TC), TIN3183 (3 TC), TIN3044 (4 TC) để tránh bị nghẽn đồ án năm 3–4.';
+        'Nguyên tắc vàng #1: Không để nợ TIN2015 (5 TC), TIN3084 (4 TC), TIN3183 (3 TC), TIN3044 (4 TC) để tránh bị nghẽn đồ án Năm 3–4.';
     }
 
     chipsContainer.innerHTML = stats.prereqCourses
       .map((c) => {
         const cls = getStatusClass(c.trangThai);
         const icon = getStatusIcon(c.trangThai);
+        const gradeExtra = c.gradeInfo ? ` · ${c.gradeInfo.letter}` : '';
         return `
           <button type="button" class="prereq-chip" data-jump-course="${c.maHP}" data-jump-sem="${c.hocKy}" title="Nhấn để mở ${c.maHP} trên Lộ trình">
             <div class="prereq-chip-info">
-              <div class="prereq-code">${c.maHP} <span>(${c.soTC} TC &middot; ${c.hocKy})</span></div>
+              <div class="prereq-code">${c.maHP} (${c.soTC} TC &middot; ${c.hocKy})</div>
               <div class="prereq-name">${escapeHtml(c.tenHP)}</div>
             </div>
             <span class="ctx-prereq-tag ${cls}">
-              <i data-lucide="${icon}" style="width:12px;height:12px;vertical-align:-2px;"></i> ${c.trangThai}
+              <i data-lucide="${icon}" style="width:12px;height:12px;vertical-align:-2px;"></i> ${c.trangThai}${gradeExtra}
             </span>
           </button>
         `;
       })
       .join('');
 
-    // Gắn sự kiện click chip nhảy sang Lộ trình lọc đúng môn
     chipsContainer.querySelectorAll('.prereq-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const sem = btn.dataset.jumpSem;
-        const code = btn.dataset.jumpCourse;
-        activeSemesterTab = sem;
-        searchQuery = code;
+        activeSemesterTab = btn.dataset.jumpSem;
+        searchQuery = btn.dataset.jumpCourse;
         typeFilter = 'all';
         statusFilter = 'all';
         syncFilterInputs();
         switchSection('roadmap');
-        renderRoadmap();
       });
     });
   }
@@ -1194,7 +1495,6 @@
     const notStartedData = labels.map((ky) => stats.bySemester[ky].notStartedCredits);
 
     if (creditsChartInstance) {
-      creditsChartInstance.data.labels = labels;
       creditsChartInstance.data.datasets[0].data = passedData;
       creditsChartInstance.data.datasets[1].data = studyingData;
       creditsChartInstance.data.datasets[2].data = notStartedData;
@@ -1212,36 +1512,15 @@
       data: {
         labels,
         datasets: [
-          {
-            label: 'Đã qua (TC)',
-            data: passedData,
-            backgroundColor: '#10B981',
-            borderRadius: { topLeft: 4, topRight: 4 },
-            maxBarThickness: 40
-          },
-          {
-            label: 'Đang học (TC)',
-            data: studyingData,
-            backgroundColor: '#2563EB',
-            borderRadius: { topLeft: 4, topRight: 4 },
-            maxBarThickness: 40
-          },
-          {
-            label: 'Chưa học (TC)',
-            data: notStartedData,
-            backgroundColor: unstartedBarColor,
-            borderRadius: { topLeft: 6, topRight: 6 },
-            maxBarThickness: 40
-          }
+          { label: 'Đã qua', data: passedData, backgroundColor: '#10B981', borderRadius: 4, maxBarThickness: 34 },
+          { label: 'Đang học', data: studyingData, backgroundColor: '#2563EB', borderRadius: 4, maxBarThickness: 34 },
+          { label: 'Chưa học', data: notStartedData, backgroundColor: unstartedBarColor, borderRadius: 5, maxBarThickness: 34 }
         ]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        interaction: {
-          mode: 'index',
-          intersect: false
-        },
+        interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: {
             position: 'top',
@@ -1250,26 +1529,20 @@
               color: textColor,
               usePointStyle: true,
               pointStyle: 'rectRounded',
-              padding: 16,
-              font: { family: 'Inter, sans-serif', size: 12, weight: '600' }
+              padding: 12,
+              font: { family: 'Inter, sans-serif', size: 11, weight: '600' }
             }
           },
           tooltip: {
             backgroundColor: '#0F172A',
-            titleColor: '#FFFFFF',
-            bodyColor: '#E2E8F0',
-            padding: 12,
-            cornerRadius: 10,
+            padding: 11,
+            cornerRadius: 9,
             callbacks: {
               title: (items) => {
-                const idx = items[0].dataIndex;
-                const sem = SEMESTER_OVERVIEW[idx];
+                const sem = SEMESTER_OVERVIEW[items[0].dataIndex];
                 return `${sem.hocKy} (${sem.namHoc}) — Tổng ${sem.tongTC} TC`;
               },
-              afterBody: (items) => {
-                const idx = items[0].dataIndex;
-                return `\nMục tiêu: ${SEMESTER_OVERVIEW[idx].mucTieu}`;
-              }
+              afterBody: (items) => `\nMục tiêu: ${SEMESTER_OVERVIEW[items[0].dataIndex].mucTieu}`
             }
           }
         },
@@ -1277,34 +1550,146 @@
           x: {
             stacked: true,
             grid: { display: false },
-            ticks: {
-              color: textColor,
-              font: { family: 'Plus Jakarta Sans, sans-serif', size: 12, weight: '700' }
-            }
+            ticks: { color: textColor, font: { family: 'Plus Jakarta Sans, sans-serif', size: 11, weight: '700' } }
           },
           y: {
             stacked: true,
             beginAtZero: true,
             suggestedMax: 22,
             grid: { color: gridColor },
-            ticks: {
-              color: textColor,
-              stepSize: 4,
-              callback: (v) => `${v} TC`,
-              font: { family: 'Inter, sans-serif', size: 11 }
-            }
+            ticks: { color: textColor, stepSize: 5, callback: (v) => `${v} TC`, font: { size: 11 } }
           }
         },
-        onClick: (_event, elements) => {
+        onClick: (_e, elements) => {
           if (elements && elements.length > 0) {
-            const sem = SEMESTER_OVERVIEW[elements[0].index].hocKy;
-            activeSemesterTab = sem;
+            activeSemesterTab = SEMESTER_OVERVIEW[elements[0].index].hocKy;
             searchQuery = '';
             typeFilter = 'all';
             statusFilter = 'all';
             syncFilterInputs();
             switchSection('roadmap');
-            renderRoadmap();
+          }
+        }
+      }
+    });
+  }
+
+  function renderGpaTrendChart(stats) {
+    const canvas = document.getElementById('gpaTrendChart');
+    const emptyOverlay = document.getElementById('gpaChartEmptyHint');
+    const chipEl = document.getElementById('gpaChartChip');
+    if (!canvas || typeof window.Chart === 'undefined') return;
+
+    const hasGrades = stats.gradedCredits > 0;
+    emptyOverlay.classList.toggle('hidden', hasGrades);
+    chipEl.textContent = hasGrades ? `CPA: ${stats.cpa4.toFixed(2)} (${stats.rank.label})` : 'Chưa có điểm';
+
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const textColor = isDark ? '#CBD5E1' : '#475569';
+    const gridColor = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(148, 163, 184, 0.24)';
+
+    const labels = SEMESTER_OVERVIEW.map((s) => s.hocKy);
+    const gpaSeries = labels.map((ky) => {
+      const val = stats.bySemester[ky].gpa4;
+      return val !== null ? Number(val.toFixed(2)) : null;
+    });
+    const targetLine = labels.map(() => 3.2);
+    const warningLine = labels.map(() => 2.0);
+
+    if (gpaChartInstance) {
+      gpaChartInstance.data.datasets[0].data = gpaSeries;
+      gpaChartInstance.options.plugins.legend.labels.color = textColor;
+      gpaChartInstance.options.scales.x.ticks.color = textColor;
+      gpaChartInstance.options.scales.y.ticks.color = textColor;
+      gpaChartInstance.options.scales.y.grid.color = gridColor;
+      gpaChartInstance.update();
+      return;
+    }
+
+    gpaChartInstance = new window.Chart(canvas.getContext('2d'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: 'GPA Hệ 4',
+            data: gpaSeries,
+            borderColor: '#2563EB',
+            backgroundColor: 'rgba(37, 99, 235, 0.14)',
+            borderWidth: 3,
+            pointRadius: 5,
+            pointHoverRadius: 7,
+            pointBackgroundColor: '#2563EB',
+            pointBorderColor: '#FFFFFF',
+            pointBorderWidth: 2,
+            fill: true,
+            tension: 0.3,
+            spanGaps: true
+          },
+          {
+            label: 'Mốc Giỏi (3.2)',
+            data: targetLine,
+            borderColor: '#10B981',
+            borderWidth: 1.5,
+            borderDash: [5, 5],
+            pointRadius: 0,
+            fill: false
+          },
+          {
+            label: 'Ngưỡng Đạt (2.0)',
+            data: warningLine,
+            borderColor: '#EF4444',
+            borderWidth: 1.3,
+            borderDash: [4, 4],
+            pointRadius: 0,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            position: 'top',
+            align: 'end',
+            labels: {
+              color: textColor,
+              usePointStyle: true,
+              padding: 12,
+              font: { family: 'Inter, sans-serif', size: 11, weight: '600' }
+            }
+          },
+          tooltip: {
+            backgroundColor: '#0F172A',
+            padding: 11,
+            cornerRadius: 9,
+            filter: (item) => item.datasetIndex === 0,
+            callbacks: {
+              label: (ctx) => {
+                const ky = labels[ctx.dataIndex];
+                const b = computeStats().bySemester[ky];
+                if (b.gpa4 === null) return 'Chưa có điểm học kỳ này';
+                return [
+                  `GPA Hệ 4: ${b.gpa4.toFixed(2)} (${getAcademicRank(b.gpa4).label})`,
+                  `GPA Hệ 10: ${b.gpa10.toFixed(2)}`,
+                  `Số TC tính điểm: ${b.gradedCredits} TC (${b.gradedCount} môn)`
+                ];
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: textColor, font: { family: 'Plus Jakarta Sans, sans-serif', size: 11, weight: '700' } }
+          },
+          y: {
+            min: 0,
+            max: 4.0,
+            grid: { color: gridColor },
+            ticks: { color: textColor, stepSize: 0.5, callback: (v) => v.toFixed(1), font: { size: 11 } }
           }
         }
       }
@@ -1314,19 +1699,20 @@
   function renderSemesterOverviewList(stats) {
     const container = document.getElementById('semesterOverviewList');
     container.innerHTML = SEMESTER_OVERVIEW.map((sem) => {
-      const s = stats.bySemester[sem.hocKy];
+      const b = stats.bySemester[sem.hocKy];
+      const gpaText = b.gpa4 !== null ? `GPA: ${b.gpa4.toFixed(2)}` : 'Chưa điểm';
       return `
         <button type="button" class="sem-overview-item" data-open-sem="${sem.hocKy}">
-          <div class="sem-ov-left">
-            <div class="sem-ov-head">
-              <span class="sem-ov-title">${sem.hocKy}</span>
-              <span class="sem-ov-year">${sem.namHoc} &middot; ${sem.tongMon} môn</span>
+          <div>
+            <div class="sem-ov-top">
+              <span class="sem-ov-title">${sem.hocKy} &middot; ${sem.namHoc}</span>
+              <span class="sem-ov-tc">${sem.tongTC} TC</span>
             </div>
-            <div class="sem-ov-goal">${escapeHtml(sem.mucTieu)}</div>
+            <div class="sem-ov-goal" style="margin-top:4px;">${escapeHtml(sem.mucTieu)}</div>
           </div>
-          <div class="sem-ov-right">
-            <div class="sem-ov-tc">${sem.tongTC} TC</div>
-            <div class="sem-ov-prog">Qua: ${s.passedCredits}/${sem.tongTC} TC</div>
+          <div class="sem-ov-foot">
+            <span>Qua: <strong>${b.passedCredits}/${sem.tongTC} TC</strong></span>
+            <span>${gpaText}</span>
           </div>
         </button>
       `;
@@ -1340,13 +1726,12 @@
         statusFilter = 'all';
         syncFilterInputs();
         switchSection('roadmap');
-        renderRoadmap();
       });
     });
   }
 
   /* ========================================================================
-     5. RENDER PHÂN HỆ 2: LỘ TRÌNH HỌC TẬP 4 NĂM (INTERACTIVE ROADMAP)
+     7. RENDER MODULE 2: LỘ TRÌNH 4 NĂM & CẬP NHẬT ĐIỂM TỪNG MÔN
      ======================================================================== */
 
   function renderRoadmap() {
@@ -1366,11 +1751,7 @@
       { key: 'all', label: 'Tất cả 8 kỳ', count: `${stats.passedCredits}/${TOTAL_ROADMAP_CREDITS} TC` },
       ...SEMESTER_OVERVIEW.map((s) => {
         const b = stats.bySemester[s.hocKy];
-        return {
-          key: s.hocKy,
-          label: s.hocKy,
-          count: `${b.passedCredits}/${s.tongTC} TC`
-        };
+        return { key: s.hocKy, label: s.hocKy, count: `${b.passedCredits}/${s.tongTC} TC` };
       })
     ];
 
@@ -1396,7 +1777,6 @@
       });
     });
 
-    // Nút "Đánh dấu cả kỳ Đã qua" chỉ hiện khi đang chọn 1 học kỳ cụ thể
     const markSemBtn = document.getElementById('markSemesterPassedBtn');
     markSemBtn.hidden = activeSemesterTab === 'all';
     if (!markSemBtn.hidden) {
@@ -1416,26 +1796,24 @@
       statsEl.innerHTML = `
         <span class="focus-stat-pill">Đã qua: <strong>${stats.passedCredits} TC</strong></span>
         <span class="focus-stat-pill">Đang học: <strong>${stats.studyingCredits} TC</strong></span>
-        <span class="focus-stat-pill">Còn lại (mốc 127): <strong>${stats.remainingCredits} TC</strong></span>
+        <span class="focus-stat-pill">CPA Hệ 4: <strong>${stats.cpa4 !== null ? stats.cpa4.toFixed(2) : '--'}</strong></span>
       `;
     } else {
       const semInfo = SEMESTER_OVERVIEW.find((s) => s.hocKy === activeSemesterTab);
       const b = stats.bySemester[activeSemesterTab];
-      badgeEl.textContent = `${semInfo.hocKy} &middot; ${semInfo.namHoc}`;
       badgeEl.innerHTML = `${semInfo.hocKy} &middot; ${semInfo.namHoc}`;
       goalEl.textContent = `Mục tiêu trọng tâm: ${semInfo.mucTieu}`;
       statsEl.innerHTML = `
-        <span class="focus-stat-pill">${semInfo.tongMon} môn (${semInfo.soMonBB} BB, ${semInfo.soMonTC} TC)</span>
-        <span class="focus-stat-pill">Tổng kỳ: <strong>${semInfo.tongTC} TC</strong></span>
+        <span class="focus-stat-pill">${semInfo.tongMon} môn (${semInfo.tongTC} TC)</span>
         <span class="focus-stat-pill">Đã qua: <strong>${b.passedCredits}/${semInfo.tongTC} TC</strong></span>
+        <span class="focus-stat-pill">GPA kỳ: <strong>${b.gpa4 !== null ? b.gpa4.toFixed(2) : '--'}</strong></span>
       `;
     }
   }
 
   function renderCapstonePanel() {
     const panel = document.getElementById('capstonePanel');
-    const showPanel = activeSemesterTab === 'all' || activeSemesterTab === 'Kỳ 8';
-    panel.classList.toggle('hidden', !showPanel);
+    panel.classList.toggle('hidden', activeSemesterTab !== 'all' && activeSemesterTab !== 'Kỳ 8');
 
     const thesisBtn = document.getElementById('capstoneThesisBtn');
     const topicsBtn = document.getElementById('capstoneTopicsBtn');
@@ -1464,16 +1842,14 @@
   }
 
   function buildElectiveSelectHtml(courseId, selectedCode) {
-    const placeholder = courseId === 26
-      ? '-- Chọn môn Tự chọn 1 (Kỳ 4) theo định hướng --'
-      : '-- Chọn môn Tự chọn 2 (Kỳ 5) theo định hướng --';
+    const placeholder =
+      courseId === 26
+        ? '-- Chọn môn Tự chọn 1 (Kỳ 4) theo định hướng --'
+        : '-- Chọn môn Tự chọn 2 (Kỳ 5) theo định hướng --';
 
     const groupsHtml = CAREER_TRACKS.map((track) => {
       const optionsHtml = track.electives
-        .map((e) => {
-          const sel = e.maHP === selectedCode ? 'selected' : '';
-          return `<option value="${e.maHP}" ${sel}>${e.maHP} — ${escapeHtml(e.tenHP)} (${e.soTC} TC)</option>`;
-        })
+        .map((e) => `<option value="${e.maHP}" ${e.maHP === selectedCode ? 'selected' : ''}>${e.maHP} — ${escapeHtml(e.tenHP)} (${e.soTC} TC)</option>`)
         .join('');
       return `<optgroup label="${escapeHtml(track.name)}">${optionsHtml}</optgroup>`;
     }).join('');
@@ -1492,7 +1868,6 @@
     const tbody = document.getElementById('courseTableBody');
     const emptyEl = document.getElementById('emptyCoursesState');
     const summaryEl = document.getElementById('filterResultSummary');
-
     const normQuery = normalizeVietnamese(searchQuery);
 
     const filtered = courses.filter((c) => {
@@ -1519,7 +1894,9 @@
 
     tbody.innerHTML = filtered
       .map((c) => {
+        const isFailed = c.gradeInfo && !c.gradeInfo.passed;
         const rowClasses = [
+          isFailed ? 'row-failed' : '',
           c.trangThai === 'Đã qua' ? 'row-passed' : '',
           c.trangThai === 'Đang học' ? 'row-studying' : '',
           c.isPrereq ? 'row-prereq' : ''
@@ -1530,13 +1907,8 @@
         const statusClass = getStatusClass(c.trangThai);
         const statusIcon = getStatusIcon(c.trangThai);
         const typeClass = c.loaiHP === 'Bắt buộc' ? 'type-bb' : 'type-tc';
-
-        const prereqBadge = c.isPrereq
-          ? `<span class="prereq-tag" title="Môn tiên quyết cốt lõi — Không được để nợ">Tiên quyết</span>`
-          : '';
-
+        const prereqBadge = c.isPrereq ? `<span class="prereq-tag" title="Môn tiên quyết cốt lõi">Tiên quyết</span>` : '';
         const electivePicker = c.isElectiveSlot ? buildElectiveSelectHtml(c.id, c.selectedElectiveCode) : '';
-
         const capstoneBreakdown =
           c.isCapstoneSlot && appState.capstoneMode === 'topics'
             ? `<div class="capstone-sub-chips">
@@ -1545,6 +1917,13 @@
                  <span class="capstone-sub-chip">TIN4723 (3 TC)</span>
                </div>`
             : '';
+
+        const scoreVal = c.diemHe10 !== null ? c.diemHe10.toFixed(1) : '';
+        const convertedHtml = c.gradeInfo
+          ? `<span class="grade-pill ${c.gradeInfo.cls}">${c.gradeInfo.letter}</span>
+             <span class="grade-gpa4-text">Hệ 4: ${c.gradeInfo.gpa4.toFixed(1)}</span>`
+          : `<span class="grade-pill grade-empty">--</span>
+             <span class="grade-gpa4-text">Hệ 4: --</span>`;
 
         return `
           <tr class="${rowClasses}" data-course-id="${c.id}">
@@ -1566,62 +1945,73 @@
               ${electivePicker}
               ${capstoneBreakdown}
             </td>
-            <td class="col-type">
-              <span class="type-badge ${typeClass}">${c.loaiHP}</span>
-            </td>
-            <td class="col-tc">
-              <span class="tc-pill">${c.soTC}</span>
-            </td>
+            <td class="col-type"><span class="type-badge ${typeClass}">${c.loaiHP}</span></td>
+            <td class="col-tc"><span class="tc-pill">${c.soTC}</span></td>
             <td class="col-status">
               <div class="status-cell-wrap">
-                <button type="button"
-                  class="status-badge-btn ${statusClass}"
-                  data-cycle-status="${c.id}"
-                  title="Nhấn để chuyển nhanh trạng thái">
+                <button type="button" class="status-badge-btn ${statusClass}" data-cycle-status="${c.id}" title="Nhấn để đổi nhanh trạng thái">
                   <i data-lucide="${statusIcon}"></i>
                   <span>${c.trangThai}</span>
                 </button>
-                <select class="status-mini-select" data-select-status="${c.id}" aria-label="Chọn trạng thái môn ${escapeHtml(c.maHP)}" title="Chọn trạng thái trực tiếp">
+                <select class="status-mini-select" data-select-status="${c.id}" aria-label="Chọn trạng thái ${escapeHtml(c.maHP)}">
                   <option value="Chưa học" ${c.trangThai === 'Chưa học' ? 'selected' : ''}>Chưa học</option>
                   <option value="Đang học" ${c.trangThai === 'Đang học' ? 'selected' : ''}>Đang học</option>
                   <option value="Đã qua" ${c.trangThai === 'Đã qua' ? 'selected' : ''}>Đã qua</option>
                 </select>
               </div>
             </td>
-            <td class="col-note">
-              <span class="course-note-text">${escapeHtml(c.ghiChu)}</span>
+            <td class="col-grade">
+              <div class="grade-cell-wrap">
+                <input
+                  type="number"
+                  class="grade-input"
+                  data-grade-input="${c.id}"
+                  min="0"
+                  max="10"
+                  step="0.1"
+                  placeholder="0-10"
+                  value="${scoreVal}"
+                  aria-label="Điểm hệ 10 môn ${escapeHtml(c.maHP)}"
+                />
+                <div class="grade-converted">${convertedHtml}</div>
+              </div>
             </td>
+            <td class="col-note"><span class="course-note-text">${escapeHtml(c.ghiChu)}</span></td>
           </tr>
         `;
       })
       .join('');
 
-    // Gắn sự kiện click 1 chạm đổi trạng thái
+    // Sự kiện đổi trạng thái 1 chạm
     tbody.querySelectorAll('[data-cycle-status]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = Number(btn.dataset.cycleStatus);
-        const current = appState.statuses[id] || 'Chưa học';
-        const next = getNextStatus(current);
-        updateCourseStatus(id, next);
+        updateCourseStatus(id, getNextStatus(appState.statuses[id] || 'Chưa học'));
       });
     });
 
-    // Gắn sự kiện dropdown chọn trạng thái trực tiếp
+    // Sự kiện chọn trạng thái dropdown
     tbody.querySelectorAll('[data-select-status]').forEach((sel) => {
       sel.addEventListener('change', () => {
-        const id = Number(sel.dataset.selectStatus);
-        updateCourseStatus(id, sel.value);
+        updateCourseStatus(Number(sel.dataset.selectStatus), sel.value);
       });
     });
 
-    // Gắn sự kiện chọn môn tự chọn (Tự chọn 1 / Tự chọn 2)
+    // Sự kiện nhập điểm hệ 10 trực tiếp
+    tbody.querySelectorAll('[data-grade-input]').forEach((input) => {
+      input.addEventListener('change', () => {
+        const id = Number(input.dataset.gradeInput);
+        handleCourseGradeChange(id, input.value);
+      });
+    });
+
+    // Sự kiện chọn môn tự chọn
     tbody.querySelectorAll('[data-elective-slot]').forEach((sel) => {
       sel.addEventListener('change', () => {
         const slotId = Number(sel.dataset.electiveSlot);
         const code = sel.value;
         appState.electives[slotId] = code;
 
-        // Cập nhật định hướng nếu cả 2 môn cùng 1 hướng
         const e1 = ELECTIVE_CATALOG.get(appState.electives[26]);
         const e2 = ELECTIVE_CATALOG.get(appState.electives[32]);
         if (e1 && e2 && e1.trackId === e2.trackId) {
@@ -1635,8 +2025,6 @@
         if (code) {
           const picked = ELECTIVE_CATALOG.get(code);
           showToast(`Đã chọn ${picked.maHP} — ${picked.tenHP} cho ${slotId === 26 ? 'Tự chọn 1 (Kỳ 4)' : 'Tự chọn 2 (Kỳ 5)'}.`, 'success');
-        } else {
-          showToast(`Đã đặt lại ô ${slotId === 26 ? 'Tự chọn 1' : 'Tự chọn 2'} về mặc định.`, 'info');
         }
       });
     });
@@ -1645,7 +2033,69 @@
   function updateCourseStatus(courseId, newStatus) {
     appState.statuses[courseId] = newStatus;
     saveState();
+    syncWhatIfFromStudyingIfDefault();
     renderAllViews();
+  }
+
+  function handleCourseGradeChange(courseId, rawValue) {
+    const trimmed = String(rawValue ?? '').trim();
+    const course = INITIAL_COURSES.find((c) => c.id === courseId);
+    if (!course) return;
+
+    if (trimmed === '') {
+      appState.scores[courseId] = null;
+      saveState();
+      renderAllViews();
+      return;
+    }
+
+    const parsed = Number(trimmed);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 10) {
+      showToast('Điểm hệ 10 phải nằm trong khoảng từ 0.0 đến 10.0.', 'warning');
+      renderRoadmap();
+      return;
+    }
+
+    const conv = convertScore10(parsed);
+    appState.scores[courseId] = conv.score10;
+
+    if (conv.passed && appState.statuses[courseId] !== 'Đã qua') {
+      appState.statuses[courseId] = 'Đã qua';
+      showToast(
+        `${course.maHP}: ${conv.score10.toFixed(1)} → Điểm ${conv.letter} (${conv.gpa4.toFixed(1)}) — Tự động chuyển sang "Đã qua"!`,
+        'success'
+      );
+    } else if (!conv.passed) {
+      if (appState.statuses[courseId] === 'Đã qua') {
+        appState.statuses[courseId] = 'Đang học';
+      }
+      showToast(`${course.maHP}: ${conv.score10.toFixed(1)} → Điểm F (0.0) — Chưa qua môn, cần học lại.`, 'warning');
+    }
+
+    saveState();
+    syncWhatIfFromStudyingIfDefault();
+    renderAllViews();
+  }
+
+  function fillSampleKy1Grades() {
+    Object.entries(SAMPLE_KY1_SCORES).forEach(([idStr, score]) => {
+      const id = Number(idStr);
+      appState.scores[id] = score;
+      appState.statuses[id] = 'Đã qua';
+    });
+    // Đặt Kỳ 2 sang Đang học nếu tất cả Kỳ 2 vẫn đang Chưa học để What-if & TKB luôn có môn đang học
+    const allKy2Unstarted = INITIAL_COURSES.filter((c) => c.hocKy === 'Kỳ 2').every(
+      (c) => appState.statuses[c.id] === 'Chưa học'
+    );
+    if (allKy2Unstarted) {
+      [6, 7, 8, 9, 10].forEach((id) => {
+        appState.statuses[id] = 'Đang học';
+      });
+    }
+    saveState();
+    syncWhatIfFromStudying(true);
+    renderAllViews();
+    showToast('Đã nạp điểm mẫu Kỳ 1 (17 TC) & chuyển 5 môn Kỳ 2 sang "Đang học"!', 'success');
   }
 
   function syncFilterInputs() {
@@ -1653,7 +2103,6 @@
     const clearBtn = document.getElementById('clearSearchBtn');
     const typeEl = document.getElementById('typeFilterSelect');
     const statusEl = document.getElementById('statusFilterSelect');
-
     if (searchEl) searchEl.value = searchQuery;
     if (clearBtn) clearBtn.classList.toggle('hidden', !searchQuery);
     if (typeEl) typeEl.value = typeFilter;
@@ -1661,7 +2110,572 @@
   }
 
   /* ========================================================================
-     6. RENDER PHÂN HỆ 4: CẨM NANG QUY CHẾ & ĐỊNH HƯỚNG CHUYÊN NGÀNH
+     8. RENDER MODULE 3: CÔNG CỤ TÍNH GPA / CPA & MÔ PHỎNG WHAT-IF
+     ======================================================================== */
+
+  function syncWhatIfFromStudying(force = false) {
+    if (!force && whatIfRows.length > 0) return;
+    const studying = getResolvedCourses().filter((c) => c.trangThai === 'Đang học');
+    if (studying.length > 0) {
+      whatIfRows = studying.map((c, idx) => ({
+        id: `wi-${c.id}-${idx}`,
+        name: `${c.maHP} — ${c.tenHP}`,
+        credits: c.soTC,
+        score10: 8.0
+      }));
+    } else {
+      whatIfRows = [
+        { id: `wi-custom-1`, name: 'Môn dự kiến 1 (VD: TIN3084)', credits: 4, score10: 8.5 },
+        { id: `wi-custom-2`, name: 'Môn dự kiến 2 (VD: TIN3073)', credits: 3, score10: 8.0 }
+      ];
+    }
+  }
+
+  function syncWhatIfFromStudyingIfDefault() {
+    if (whatIfRows.length === 0) {
+      syncWhatIfFromStudying(true);
+    }
+  }
+
+  function renderGpaModule() {
+    const courses = getResolvedCourses();
+    const stats = computeStats(courses);
+
+    // 4 KPI Summary Cards
+    const cpa4El = document.getElementById('gpaSummaryCpa4');
+    const rankEl = document.getElementById('gpaSummaryRank');
+    const creditsSubEl = document.getElementById('gpaSummaryCreditsSub');
+    const cpa10El = document.getElementById('gpaSummaryCpa10');
+
+    if (stats.cpa4 !== null) {
+      cpa4El.textContent = stats.cpa4.toFixed(2);
+      rankEl.textContent = stats.rank.label;
+      rankEl.className = `rank-pill ${stats.rank.cls}`;
+      creditsSubEl.textContent = `Dựa trên ${stats.gradedCredits} TC (${stats.gradedCourseCount} môn đã có điểm)`;
+      cpa10El.textContent = stats.cpa10.toFixed(2);
+    } else {
+      cpa4El.textContent = '--';
+      rankEl.textContent = 'Chưa có điểm';
+      rankEl.className = 'rank-pill rank-none';
+      creditsSubEl.textContent = 'Chưa có môn nào được nhập điểm';
+      cpa10El.textContent = '--';
+    }
+
+    document.getElementById('gpaHighGradesCount').textContent = `${stats.highGradeCourses.length} môn`;
+    document.getElementById('gpaHighGradesSub').textContent =
+      stats.highGradeCourses.length > 0
+        ? stats.highGradeCourses.slice(0, 3).map((c) => `${c.maHP} (${c.gradeInfo.letter})`).join(', ')
+        : 'Chưa có môn đạt từ 8.0 trở lên';
+
+    document.getElementById('gpaLowGradesCount').textContent = `${stats.lowGradeCourses.length} môn`;
+    document.getElementById('gpaLowGradesSub').textContent =
+      stats.lowGradeCourses.length > 0
+        ? `Cần cải thiện: ${stats.lowGradeCourses.map((c) => `${c.maHP} (${c.gradeInfo.letter})`).join(', ')}`
+        : 'Không có môn dưới 5.5 — Rất tốt!';
+
+    // Bảng tổng kết GPA từng học kỳ
+    const semTbody = document.getElementById('semesterGpaTableBody');
+    const semRowsHtml = SEMESTER_OVERVIEW.map((s) => {
+      const b = stats.bySemester[s.hocKy];
+      const rank = getAcademicRank(b.gpa4);
+      return `
+        <tr>
+          <td><strong>${s.hocKy}</strong> <span style="color:var(--text-muted);font-size:0.75rem;">(${s.namHoc})</span></td>
+          <td>${b.gradedCount} / ${b.totalCount}</td>
+          <td>${b.gradedCredits} / ${b.totalCredits} TC</td>
+          <td><strong>${b.gpa10 !== null ? b.gpa10.toFixed(2) : '--'}</strong></td>
+          <td><strong>${b.gpa4 !== null ? b.gpa4.toFixed(2) : '--'}</strong></td>
+          <td><span class="rank-pill ${rank.cls}">${rank.label}</span></td>
+        </tr>
+      `;
+    }).join('');
+
+    const totalRowHtml = `
+      <tr style="background:var(--husc-tint);font-weight:700;">
+        <td><strong>TOÀN KHÓA (CPA)</strong></td>
+        <td>${stats.gradedCourseCount} / 44</td>
+        <td>${stats.gradedCredits} TC</td>
+        <td><strong>${stats.cpa10 !== null ? stats.cpa10.toFixed(2) : '--'}</strong></td>
+        <td><strong>${stats.cpa4 !== null ? stats.cpa4.toFixed(2) : '--'}</strong></td>
+        <td><span class="rank-pill ${stats.rank.cls}">${stats.rank.label}</span></td>
+      </tr>
+    `;
+    semTbody.innerHTML = semRowsHtml + totalRowHtml;
+
+    // Công cụ tính mục tiêu tốt nghiệp
+    const remInput = document.getElementById('targetRemainingCreditsInput');
+    const defaultRem = Math.max(1, GRADUATION_TARGET - stats.gradedCredits);
+    if (!targetRemainingOverridden) {
+      remInput.value = String(defaultRem);
+    }
+    document.getElementById('targetRemainingHint').textContent = `Gợi ý theo mốc 127 TC: còn ${defaultRem} TC chưa có điểm`;
+    renderTargetCpaResult(stats);
+
+    // Chế độ Tính thử / Giả lập (What-if)
+    syncWhatIfFromStudyingIfDefault();
+    renderWhatIfCalculator(stats);
+  }
+
+  function renderTargetCpaResult(stats = computeStats()) {
+    const targetInput = document.getElementById('targetCpaInput');
+    const remInput = document.getElementById('targetRemainingCreditsInput');
+    const box = document.getElementById('targetCpaResultBox');
+
+    const targetCpa = Math.min(4.0, Math.max(2.0, Number(targetInput.value) || 3.2));
+    const remCredits = Math.max(1, Math.min(139, Math.round(Number(remInput.value) || 1)));
+
+    const totalPlannedCredits = stats.gradedCredits + remCredits;
+    const neededTotalQP = targetCpa * totalPlannedCredits;
+    const neededRemQP = neededTotalQP - stats.qualityPoints4;
+    const requiredAvgGpa4 = neededRemQP / remCredits;
+
+    box.classList.remove('achieved', 'infeasible');
+
+    if (requiredAvgGpa4 <= 0) {
+      box.classList.add('achieved');
+      box.innerHTML = `
+        <div><strong>Mục tiêu CPA ${targetCpa.toFixed(2)}:</strong></div>
+        <div class="target-big-num">Đã vượt mốc an toàn!</div>
+        <p>Với điểm tích lũy hiện tại (<strong>${stats.cpa4 !== null ? stats.cpa4.toFixed(2) : '--'}</strong>), bạn đã tạo khoảng đệm rất lớn cho mục tiêu này.</p>
+      `;
+      return;
+    }
+
+    if (requiredAvgGpa4 > 4.0) {
+      box.classList.add('infeasible');
+      const maxReachable = (stats.qualityPoints4 + remCredits * 4.0) / totalPlannedCredits;
+      const improveHint =
+        stats.lowGradeCourses.length > 0
+          ? ` Hãy đăng ký <strong>học cải thiện</strong> các môn điểm thấp (${stats.lowGradeCourses.map((c) => c.maHP).join(', ')}) để thay thế điểm cũ!`
+          : ' Hãy tăng thêm số tín chỉ dự kiến (lộ trình chuẩn có tới 139 TC) hoặc học cải thiện các môn dưới B+.';
+      box.innerHTML = `
+        <div><strong>Không thể đạt CPA ${targetCpa.toFixed(2)} chỉ với ${remCredits} TC mới</strong></div>
+        <div class="target-big-num">Cần ${requiredAvgGpa4.toFixed(2)} / 4.0 (&gt; 4.00)</div>
+        <p>Kể cả đạt toàn bộ điểm <strong>A (4.0)</strong> trong ${remCredits} TC còn lại, CPA tối đa đạt được là <strong>${maxReachable.toFixed(2)}</strong>.${improveHint}</p>
+      `;
+      return;
+    }
+
+    const eqRank = getAcademicRank(targetCpa).label;
+    box.innerHTML = `
+      <div>Để đạt <strong>CPA ${targetCpa.toFixed(2)} (Bằng ${eqRank})</strong> với ${remCredits} TC sắp tới:</div>
+      <div class="target-big-num">Tối thiểu ${requiredAvgGpa4.toFixed(2)} / 4.0</div>
+      <p>Bạn cần duy trì trung bình <strong>${describeRequiredGpa4(requiredAvgGpa4)}</strong> cho toàn bộ <strong>${remCredits} tín chỉ</strong> dự kiến học tiếp.</p>
+    `;
+  }
+
+  function renderWhatIfCalculator(stats = computeStats()) {
+    const tbody = document.getElementById('whatIfTableBody');
+    const resultPanel = document.getElementById('whatIfResultPanel');
+
+    if (whatIfRows.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" style="text-align:center;color:var(--text-muted);padding:20px;">
+            Chưa có dòng giả lập nào. Nhấn <strong>"Thêm môn giả lập"</strong> hoặc <strong>"Nạp môn Đang học"</strong>.
+          </td>
+        </tr>
+      `;
+    } else {
+      tbody.innerHTML = whatIfRows
+        .map((row) => {
+          const conv = convertScore10(row.score10);
+          const convHtml = conv
+            ? `<span class="grade-pill ${conv.cls}">${conv.letter}</span> <span style="font-size:0.76rem;color:var(--text-muted);">(${conv.gpa4.toFixed(1)})</span>`
+            : '<span class="grade-pill grade-empty">--</span>';
+          return `
+            <tr data-wi-id="${row.id}">
+              <td>
+                <input type="text" class="whatif-input js-wi-name" value="${escapeHtml(row.name)}" placeholder="Tên học phần..." />
+              </td>
+              <td>
+                <input type="number" class="whatif-input whatif-num js-wi-credits" min="1" max="10" step="1" value="${row.credits}" />
+              </td>
+              <td>
+                <input type="number" class="whatif-input whatif-num js-wi-score" min="0" max="10" step="0.1" value="${row.score10 !== null && row.score10 !== '' ? row.score10 : ''}" placeholder="0-10" />
+              </td>
+              <td>${convHtml}</td>
+              <td style="text-align:center;">
+                <button type="button" class="whatif-del-btn js-wi-del" aria-label="Xóa dòng" title="Xóa dòng">
+                  <i data-lucide="x"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      tbody.querySelectorAll('tr[data-wi-id]').forEach((tr) => {
+        const rowId = tr.dataset.wiId;
+        const rowObj = whatIfRows.find((r) => r.id === rowId);
+        if (!rowObj) return;
+
+        tr.querySelector('.js-wi-name').addEventListener('input', (e) => {
+          rowObj.name = e.target.value;
+        });
+
+        tr.querySelector('.js-wi-credits').addEventListener('change', (e) => {
+          rowObj.credits = Math.max(1, Math.min(10, Math.round(Number(e.target.value) || 3)));
+          renderWhatIfCalculator(computeStats());
+        });
+
+        tr.querySelector('.js-wi-score').addEventListener('change', (e) => {
+          const v = String(e.target.value).trim();
+          if (v === '') {
+            rowObj.score10 = '';
+          } else {
+            const c = convertScore10(v);
+            rowObj.score10 = c ? c.score10 : 0;
+          }
+          renderWhatIfCalculator(computeStats());
+        });
+
+        tr.querySelector('.js-wi-del').addEventListener('click', () => {
+          whatIfRows = whatIfRows.filter((r) => r.id !== rowId);
+          renderWhatIfCalculator(computeStats());
+        });
+      });
+    }
+
+    // Tính kết quả What-if
+    let simCredits = 0;
+    let simQp4 = 0;
+    let simQp10 = 0;
+    whatIfRows.forEach((r) => {
+      const conv = convertScore10(r.score10);
+      const tc = Number(r.credits) || 0;
+      if (conv && tc > 0) {
+        simCredits += tc;
+        simQp4 += conv.gpa4 * tc;
+        simQp10 += conv.score10 * tc;
+      }
+    });
+
+    const simGpa4 = simCredits > 0 ? simQp4 / simCredits : null;
+    const simGpa10 = simCredits > 0 ? simQp10 / simCredits : null;
+    const newTotalCredits = stats.gradedCredits + simCredits;
+    const newCpa4 = newTotalCredits > 0 ? (stats.qualityPoints4 + simQp4) / newTotalCredits : null;
+    const newCpa10 = newTotalCredits > 0 ? (stats.qualityPoints10 + simQp10) / newTotalCredits : null;
+
+    let deltaHtml = '<span class="delta-badge delta-flat">Mới</span>';
+    if (stats.cpa4 !== null && newCpa4 !== null) {
+      const diff = newCpa4 - stats.cpa4;
+      if (Math.abs(diff) < 0.005) {
+        deltaHtml = '<span class="delta-badge delta-flat">0.00</span>';
+      } else if (diff > 0) {
+        deltaHtml = `<span class="delta-badge delta-up">+${diff.toFixed(2)}</span>`;
+      } else {
+        deltaHtml = `<span class="delta-badge delta-down">${diff.toFixed(2)}</span>`;
+      }
+    }
+
+    const newRank = getAcademicRank(newCpa4);
+    resultPanel.innerHTML = `
+      <div class="whatif-metric">
+        <div class="whatif-metric-label">GPA dự kiến nhóm môn giả lập (${simCredits} TC)</div>
+        <div class="whatif-metric-val">
+          <span>${simGpa4 !== null ? simGpa4.toFixed(2) : '--'} <small style="font-size:0.76rem;color:var(--text-muted);font-weight:600;">/ 4.0</small></span>
+          <span style="font-size:0.82rem;color:var(--text-secondary);">Hệ 10: ${simGpa10 !== null ? simGpa10.toFixed(2) : '--'}</span>
+        </div>
+      </div>
+
+      <div class="whatif-metric" style="border-color:var(--husc-royal);">
+        <div class="whatif-metric-label">CPA toàn khóa MỚI sau giả lập (${newTotalCredits} TC)</div>
+        <div class="whatif-metric-val">
+          <span>${newCpa4 !== null ? newCpa4.toFixed(2) : '--'} <small style="font-size:0.76rem;color:var(--text-muted);font-weight:600;">/ 4.0</small></span>
+          ${deltaHtml}
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:0.79rem;color:var(--text-secondary);">
+          <span>Hệ 10 mới: <strong>${newCpa10 !== null ? newCpa10.toFixed(2) : '--'}</strong></span>
+          <span class="rank-pill ${newRank.cls}">${newRank.label}</span>
+        </div>
+      </div>
+
+      <p style="font-size:0.77rem;color:var(--text-muted);line-height:1.45;">
+        So sánh với CPA hiện tại: <strong>${stats.cpa4 !== null ? stats.cpa4.toFixed(2) : 'Chưa có điểm'}</strong> (${stats.gradedCredits} TC thực tế). Dữ liệu giả lập không làm thay đổi bảng điểm chính thức.
+      </p>
+    `;
+
+    refreshIcons();
+  }
+
+  /* ========================================================================
+     9. RENDER MODULE 4: QUẢN LÝ THỜI KHÓA BIỂU (TKB) THÔNG MINH
+     ======================================================================== */
+
+  function renderTimetable() {
+    const ttStats = computeTimetableStats();
+
+    // Summary Strip
+    const stripEl = document.getElementById('timetableSummaryStrip');
+    const busiestLabel = ttStats.busiestDay
+      ? `${DAY_LABELS[ttStats.busiestDay]} (${ttStats.maxDayPeriods} tiết)`
+      : 'Chưa có lịch';
+
+    const hasConflict = ttStats.conflicts.length > 0;
+    stripEl.innerHTML = `
+      <div class="tt-stat-card">
+        <span class="tt-stat-icon"><i data-lucide="calendar-clock"></i></span>
+        <div>
+          <div class="tt-stat-label">Tổng buổi / tiết tuần</div>
+          <div class="tt-stat-val">${ttStats.totalSessions} buổi (${ttStats.totalPeriods} tiết)</div>
+        </div>
+      </div>
+      <div class="tt-stat-card">
+        <span class="tt-stat-icon"><i data-lucide="book-open"></i></span>
+        <div>
+          <div class="tt-stat-label">Số học phần trong TKB</div>
+          <div class="tt-stat-val">${ttStats.uniqueCourseCount} học phần</div>
+        </div>
+      </div>
+      <div class="tt-stat-card">
+        <span class="tt-stat-icon"><i data-lucide="flame"></i></span>
+        <div>
+          <div class="tt-stat-label">Ngày học dày nhất</div>
+          <div class="tt-stat-val">${busiestLabel}</div>
+        </div>
+      </div>
+      <div class="tt-stat-card">
+        <span class="tt-stat-icon ${hasConflict ? 'err' : 'ok'}"><i data-lucide="${hasConflict ? 'alert-octagon' : 'shield-check'}"></i></span>
+        <div>
+          <div class="tt-stat-label">Kiểm tra trùng lịch</div>
+          <div class="tt-stat-val">${hasConflict ? `${ttStats.conflicts.length} cặp bị trùng!` : 'Không trùng lịch'}</div>
+        </div>
+      </div>
+    `;
+
+    // Conflict Banner
+    const conflictBanner = document.getElementById('timetableConflictBanner');
+    conflictBanner.classList.toggle('hidden', !hasConflict);
+    if (hasConflict) {
+      const desc = ttStats.conflicts
+        .map(
+          ([a, b]) =>
+            `${DAY_LABELS[a.day]}: "${a.maHP || a.tenHP}" (Tiết ${a.startPeriod}–${a.endPeriod}) trùng với "${b.maHP || b.tenHP}" (Tiết ${b.startPeriod}–${b.endPeriod})`
+        )
+        .join(' | ');
+      document.getElementById('timetableConflictDetails').textContent = desc;
+    }
+
+    // Weekly Grid (3 sessions x 7 days)
+    const tbody = document.getElementById('timetableGridBody');
+    const days = [2, 3, 4, 5, 6, 7, 8];
+
+    tbody.innerHTML = TIMETABLE_SESSIONS.map((session) => {
+      const dayCellsHtml = days
+        .map((day) => {
+          const items = appState.timetable
+            .filter((item) => item.day === day && item.startPeriod >= session.min && item.startPeriod <= session.max)
+            .sort((a, b) => a.startPeriod - b.startPeriod);
+
+          if (items.length === 0) {
+            return `
+              <td class="tt-cell">
+                <button type="button" class="tt-empty-slot" data-quick-add-day="${day}" data-quick-add-start="${session.min}" title="Nhấn để thêm lịch vào ${DAY_LABELS[day]} (${session.label})">
+                  + Thêm lịch
+                </button>
+              </td>
+            `;
+          }
+
+          const cardsHtml = items
+            .map((ev) => {
+              const isConf = ttStats.conflictIds.has(ev.id);
+              const timeStr = getPeriodTimeRange(ev.startPeriod, ev.endPeriod);
+              return `
+                <div class="tt-event-card tt-color-${ev.color} ${isConf ? 'tt-conflict' : ''}" data-edit-tt="${ev.id}">
+                  <div class="tt-event-top">
+                    <span class="tt-event-period">Tiết ${ev.startPeriod}–${ev.endPeriod}</span>
+                    <div class="tt-event-actions">
+                      <button type="button" class="tt-mini-btn js-tt-edit" data-id="${ev.id}" title="Chỉnh sửa" aria-label="Sửa lịch học">
+                        <i data-lucide="pencil"></i>
+                      </button>
+                      <button type="button" class="tt-mini-btn del js-tt-del" data-id="${ev.id}" title="Xóa lịch" aria-label="Xóa lịch học">
+                        <i data-lucide="trash-2"></i>
+                      </button>
+                    </div>
+                  </div>
+                  ${ev.maHP ? `<div class="tt-event-code">${escapeHtml(ev.maHP)}</div>` : ''}
+                  <div class="tt-event-name">${escapeHtml(ev.tenHP)}</div>
+                  <div class="tt-event-meta">
+                    ${timeStr ? `<span>🕒 ${timeStr}</span>` : ''}
+                    ${ev.room ? `<span>📍 ${escapeHtml(ev.room)}</span>` : ''}
+                    ${ev.lecturer ? `<span>👤 ${escapeHtml(ev.lecturer)}</span>` : ''}
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+
+          return `
+            <td class="tt-cell">
+              <div class="tt-cell-stack">${cardsHtml}</div>
+            </td>
+          `;
+        })
+        .join('');
+
+      return `
+        <tr>
+          <td class="tt-session-cell">
+            <div class="tt-session-name">${session.label}</div>
+            <div class="tt-session-range">${session.range}</div>
+            <div class="tt-session-time">${session.time}</div>
+          </td>
+          ${dayCellsHtml}
+        </tr>
+      `;
+    }).join('');
+
+    // Gắn sự kiện click ô trống thêm nhanh
+    tbody.querySelectorAll('[data-quick-add-day]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const day = Number(btn.dataset.quickAddDay);
+        const start = Number(btn.dataset.quickAddStart);
+        openScheduleModal({ day, startPeriod: start, endPeriod: Math.min(start + 2, start <= 5 ? 5 : start <= 10 ? 10 : 12) });
+      });
+    });
+
+    // Gắn sự kiện sửa / xóa thẻ lịch học
+    tbody.querySelectorAll('.js-tt-edit').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = appState.timetable.find((x) => x.id === btn.dataset.id);
+        if (item) openScheduleModal(item);
+      });
+    });
+
+    tbody.querySelectorAll('.js-tt-del').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteScheduleItem(btn.dataset.id);
+      });
+    });
+
+    tbody.querySelectorAll('[data-edit-tt]').forEach((card) => {
+      card.addEventListener('click', () => {
+        const item = appState.timetable.find((x) => x.id === card.dataset.editTt);
+        if (item) openScheduleModal(item);
+      });
+    });
+
+    refreshIcons();
+  }
+
+  function populateScheduleFormSelects() {
+    const startSel = document.getElementById('scheduleStartSelect');
+    const endSel = document.getElementById('scheduleEndSelect');
+    const periodOptions = Array.from({ length: 12 }, (_, idx) => {
+      const p = idx + 1;
+      const t = PERIOD_TIMES[p];
+      return `<option value="${p}">Tiết ${p} (${t.start}–${t.end})</option>`;
+    }).join('');
+    startSel.innerHTML = periodOptions;
+    endSel.innerHTML = periodOptions;
+  }
+
+  function refreshScheduleStudyingDropdown(selectedCode = '') {
+    const sel = document.getElementById('scheduleCourseSelect');
+    const courses = getResolvedCourses();
+    const studying = courses.filter((c) => c.trangThai === 'Đang học');
+    const others = courses.filter((c) => c.trangThai !== 'Đang học');
+
+    let html = `<option value="">-- Nhập môn khác / Tự gõ tên môn --</option>`;
+    if (studying.length > 0) {
+      html += `<optgroup label="Các môn đang ở trạng thái Đang học (${studying.length})">`;
+      html += studying
+        .map((c) => `<option value="${c.maHP}" ${c.maHP === selectedCode ? 'selected' : ''}>${c.maHP} — ${escapeHtml(c.tenHP)} (${c.soTC} TC)</option>`)
+        .join('');
+      html += `</optgroup>`;
+    }
+    html += `<optgroup label="Các học phần khác trong lộ trình K50">`;
+    html += others
+      .slice(0, 20)
+      .map((c) => `<option value="${c.maHP}" ${c.maHP === selectedCode ? 'selected' : ''}>${c.maHP} — ${escapeHtml(c.tenHP)} (${c.hocKy})</option>`)
+      .join('');
+    html += `</optgroup>`;
+    sel.innerHTML = html;
+  }
+
+  function updateScheduleConflictPreview() {
+    const editId = document.getElementById('scheduleEditId').value;
+    const day = Number(document.getElementById('scheduleDaySelect').value);
+    const startPeriod = Number(document.getElementById('scheduleStartSelect').value);
+    const endPeriod = Number(document.getElementById('scheduleEndSelect').value);
+
+    const previewEl = document.getElementById('scheduleConflictPreview');
+    const textEl = document.getElementById('scheduleConflictPreviewText');
+    const saveBtn = document.getElementById('saveScheduleBtn');
+
+    if (endPeriod < startPeriod) {
+      previewEl.classList.remove('hidden');
+      textEl.textContent = 'Tiết kết thúc phải lớn hơn hoặc bằng Tiết bắt đầu.';
+      saveBtn.disabled = true;
+      return true;
+    }
+
+    const hits = findConflictsForCandidate({ day, startPeriod, endPeriod }, editId);
+    if (hits.length > 0) {
+      const names = hits.map((h) => `${h.maHP ? h.maHP + ' - ' : ''}${h.tenHP} (Tiết ${h.startPeriod}–${h.endPeriod})`).join('; ');
+      previewEl.classList.remove('hidden');
+      textEl.textContent = `Trùng lịch vào ${DAY_LABELS[day]} với: ${names}. Hãy chọn thứ hoặc khung tiết khác!`;
+      saveBtn.disabled = true;
+      return true;
+    }
+
+    previewEl.classList.add('hidden');
+    saveBtn.disabled = false;
+    return false;
+  }
+
+  function openScheduleModal(preset = {}) {
+    const isEdit = Boolean(preset && preset.id);
+    document.getElementById('scheduleModalTitle').textContent = isEdit ? 'Chỉnh sửa lịch học' : 'Thêm lịch học mới';
+    document.getElementById('scheduleEditId').value = isEdit ? preset.id : '';
+    document.getElementById('deleteScheduleItemBtn').classList.toggle('hidden', !isEdit);
+
+    refreshScheduleStudyingDropdown(preset.maHP || '');
+
+    document.getElementById('scheduleCodeInput').value = preset.maHP || '';
+    document.getElementById('scheduleNameInput').value = preset.tenHP || '';
+    document.getElementById('scheduleDaySelect').value = String(preset.day || 2);
+    document.getElementById('scheduleStartSelect').value = String(preset.startPeriod || 1);
+    document.getElementById('scheduleEndSelect').value = String(preset.endPeriod || 3);
+    document.getElementById('scheduleRoomInput').value = preset.room || '';
+    document.getElementById('scheduleLecturerInput').value = preset.lecturer || '';
+
+    selectedScheduleColor = VALID_COLORS.includes(preset.color) ? preset.color : 'blue';
+    document.querySelectorAll('#scheduleColorPicker .color-swatch').forEach((sw) => {
+      sw.classList.toggle('active', sw.dataset.color === selectedScheduleColor);
+    });
+
+    updateScheduleConflictPreview();
+    document.getElementById('scheduleModalBackdrop').classList.remove('hidden');
+    refreshIcons();
+  }
+
+  function closeScheduleModal() {
+    document.getElementById('scheduleModalBackdrop').classList.add('hidden');
+  }
+
+  function deleteScheduleItem(id) {
+    appState.timetable = appState.timetable.filter((item) => item.id !== id);
+    saveState();
+    renderTimetable();
+    renderAiContextSidebar();
+    showToast('Đã xóa lịch học khỏi Thời khóa biểu.', 'info');
+  }
+
+  function loadSampleKy1Timetable() {
+    appState.timetable = SAMPLE_KY1_TIMETABLE.map((item) => ({ ...item }));
+    saveState();
+    renderTimetable();
+    renderAiContextSidebar();
+    showToast('Đã tạo Thời khóa biểu mẫu Kỳ 1 (6 buổi học, 0 trùng lịch)!', 'success');
+  }
+
+  /* ========================================================================
+     10. RENDER MODULE 5: TRỢ LÝ AI GEMINI & CẨM NANG QUY CHẾ
      ======================================================================== */
 
   function renderHandbook() {
@@ -1709,9 +2723,7 @@
     }).join('');
 
     tracksGrid.querySelectorAll('[data-apply-track]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        applyCareerTrack(btn.dataset.applyTrack);
-      });
+      btn.addEventListener('click', () => applyCareerTrack(btn.dataset.applyTrack));
     });
 
     principlesGrid.innerHTML = GOLDEN_PRINCIPLES.map((p) => {
@@ -1732,45 +2744,30 @@
   function applyCareerTrack(trackId) {
     const track = CAREER_TRACKS.find((t) => t.id === trackId);
     if (!track) return;
-
     appState.activeTrack = track.id;
     appState.electives[26] = track.defaultElective1;
     appState.electives[32] = track.defaultElective2;
     saveState();
     renderAllViews();
-
     const e1 = ELECTIVE_CATALOG.get(track.defaultElective1);
     const e2 = ELECTIVE_CATALOG.get(track.defaultElective2);
-    showToast(
-      `Đã áp dụng hướng ${track.shortName}: Tự chọn 1 = ${e1.maHP}, Tự chọn 2 = ${e2.maHP}!`,
-      'success'
-    );
+    showToast(`Đã áp dụng hướng ${track.shortName}: Tự chọn 1 = ${e1.maHP}, Tự chọn 2 = ${e2.maHP}!`, 'success');
   }
-
-  /* ========================================================================
-     7. PHÂN HỆ 3: TRỢ LÝ AI GEMINI (API THỰC TẾ + DEMO OFFLINE THÔNG MINH)
-     ======================================================================== */
 
   function updateApiStatusUi() {
     const apiKey = getApiKey();
     const model = getSelectedModel();
     const isOnline = Boolean(apiKey);
 
-    // Header dot
-    const headerDot = document.getElementById('headerApiDot');
-    headerDot.classList.toggle('online', isOnline);
-    headerDot.classList.toggle('offline', !isOnline);
+    document.getElementById('headerApiDot').classList.toggle('online', isOnline);
+    document.getElementById('headerApiDot').classList.toggle('offline', !isOnline);
 
-    // Modal status
-    const modalDot = document.getElementById('modalApiDot');
-    const modalStatusText = document.getElementById('modalApiStatusText');
-    modalDot.classList.toggle('online', isOnline);
-    modalDot.classList.toggle('offline', !isOnline);
-    modalStatusText.textContent = isOnline
+    document.getElementById('modalApiDot').classList.toggle('online', isOnline);
+    document.getElementById('modalApiDot').classList.toggle('offline', !isOnline);
+    document.getElementById('modalApiStatusText').textContent = isOnline
       ? `Đã kết nối Gemini API (${model}) — Sẵn sàng tư vấn chuyên sâu`
       : 'Chưa cấu hình API Key — Đang dùng Chế độ Demo Offline';
 
-    // AI Panel Banner & Chat header
     const aiBanner = document.getElementById('aiModeBanner');
     const aiDot = document.getElementById('aiPanelDot');
     const aiModeTitle = document.getElementById('aiModeTitle');
@@ -1785,13 +2782,13 @@
 
     if (isOnline) {
       aiModeTitle.textContent = 'Đã kết nối Google Gemini AI';
-      aiModeSubtitle.textContent = `Đang sử dụng mô hình ${model} kết hợp đồng bộ tự động dữ liệu học tập K50 của bạn.`;
+      aiModeSubtitle.textContent = `Mô hình ${model} (tự động chuyển dự phòng nếu cao tải 503).`;
       bannerBtn.innerHTML = '<i data-lucide="settings"></i><span>Đổi Key / Mô hình</span>';
       modelBadge.textContent = `Gemini Live · ${model}`;
     } else {
       aiModeTitle.textContent = 'Chế độ Demo thông minh (Offline)';
       aiModeSubtitle.textContent =
-        'Phân tích từ khóa trực tiếp trên 44 học phần & quy chế. Nhập Gemini API Key miễn phí để mở khóa tư vấn chuyên sâu.';
+        'Phân tích trực tiếp 44 học phần, CPA & TKB. Nhập Gemini API Key miễn phí để mở khóa tư vấn chuyên sâu.';
       bannerBtn.innerHTML = '<i data-lucide="key-round"></i><span>Nhập Gemini API Key</span>';
       modelBadge.textContent = 'Offline Demo Engine';
     }
@@ -1800,22 +2797,23 @@
   function renderAiContextSidebar() {
     const courses = getResolvedCourses();
     const stats = computeStats(courses);
+    const ttStats = computeTimetableStats();
     const activeTrackObj = CAREER_TRACKS.find((t) => t.id === appState.activeTrack);
-    const e1 = ELECTIVE_CATALOG.get(appState.electives[26]);
-    const e2 = ELECTIVE_CATALOG.get(appState.electives[32]);
 
-    const metricsEl = document.getElementById('aiContextMetrics');
-    metricsEl.innerHTML = `
-      <li><span>Tín chỉ đã qua</span><strong>${stats.passedCredits} / ${GRADUATION_TARGET} TC (${stats.progressPercent.toFixed(1)}%)</strong></li>
-      <li><span>Tín chỉ đang học</span><strong>${stats.studyingCredits} TC (${stats.studyingCount} môn)</strong></li>
-      <li><span>Còn thiếu (mốc 127)</span><strong>${stats.remainingCredits} TC</strong></li>
+    const cpaLabel = stats.cpa4 !== null ? `${stats.cpa4.toFixed(2)} (${stats.rank.label})` : 'Chưa có điểm';
+    const ttLabel =
+      ttStats.totalSessions > 0 ? `${ttStats.totalSessions} buổi · ${ttStats.totalPeriods} tiết/tuần` : 'Chưa tạo TKB';
+
+    document.getElementById('aiContextMetrics').innerHTML = `
+      <li><span>Tín chỉ tích lũy</span><strong>${stats.passedCredits} / ${GRADUATION_TARGET} TC (${stats.progressPercent.toFixed(1)}%)</strong></li>
+      <li><span>Đang học</span><strong>${stats.studyingCredits} TC (${stats.studyingCount} môn)</strong></li>
+      <li><span>CPA Hệ 4</span><strong>${cpaLabel}</strong></li>
+      <li><span>Môn điểm thấp (&lt;5.5)</span><strong>${stats.lowGradeCourses.length} môn</strong></li>
+      <li><span>Thời khóa biểu</span><strong>${ttLabel}</strong></li>
       <li><span>Định hướng</span><strong>${activeTrackObj ? activeTrackObj.shortName : 'Chưa chọn'}</strong></li>
-      <li><span>Tự chọn 1 / 2</span><strong>${e1 ? e1.maHP : 'Chưa chọn'} / ${e2 ? e2.maHP : 'Chưa chọn'}</strong></li>
-      <li><span>Phương án Kỳ 8</span><strong>${appState.capstoneMode === 'thesis' ? 'Khóa luận (TIN4019)' : '3 Chuyên đề TN'}</strong></li>
     `;
 
-    const prereqEl = document.getElementById('aiContextPrereqs');
-    prereqEl.innerHTML = stats.prereqCourses
+    document.getElementById('aiContextPrereqs').innerHTML = stats.prereqCourses
       .map((c) => {
         const cls = getStatusClass(c.trangThai);
         return `
@@ -1828,70 +2826,89 @@
       .join('');
   }
 
-  // Xây dựng Context-Aware System Instruction gửi kèm mỗi lượt gọi Gemini API
+  // Context-Aware System Instruction gửi kèm TẤT CẢ: tín chỉ, CPA, điểm thấp, môn tiên quyết & TKB
   function buildSystemInstruction() {
     const courses = getResolvedCourses();
     const stats = computeStats(courses);
+    const ttStats = computeTimetableStats();
+
     const studyingList = courses
       .filter((c) => c.trangThai === 'Đang học')
       .map((c) => `${c.maHP} - ${c.tenHP} (${c.soTC} TC, ${c.hocKy})`)
       .join('; ');
-    const passedList = courses
-      .filter((c) => c.trangThai === 'Đã qua')
-      .map((c) => `${c.maHP} (${c.soTC} TC)`)
+
+    const gradedList = courses
+      .filter((c) => c.gradeInfo)
+      .map((c) => `${c.maHP}(${c.soTC}TC): ${c.gradeInfo.score10.toFixed(1)}/${c.gradeInfo.letter}/${c.gradeInfo.gpa4.toFixed(1)}`)
       .join(', ');
-    const unpassedPrereqsList = stats.unpassedPrereqs
-      .map((c) => `${c.maHP} - ${c.tenHP} (${c.soTC} TC, ${c.hocKy}, trạng thái: ${c.trangThai})`)
+
+    const lowScoreList = courses
+      .filter((c) => c.gradeInfo && c.gradeInfo.score10 < 6.5)
+      .map((c) => `${c.maHP} - ${c.tenHP} (${c.soTC} TC): ${c.gradeInfo.score10.toFixed(1)} (${c.gradeInfo.letter})`)
       .join('; ');
+
+    const unpassedPrereqs = stats.unpassedPrereqs
+      .map((c) => `${c.maHP} - ${c.tenHP} (${c.soTC} TC, ${c.hocKy}, ${c.trangThai})`)
+      .join('; ');
+
+    const timetableLines =
+      appState.timetable.length > 0
+        ? appState.timetable
+            .slice()
+            .sort((a, b) => a.day - b.day || a.startPeriod - b.startPeriod)
+            .map(
+              (ev) =>
+                `- ${DAY_LABELS[ev.day]} | Tiết ${ev.startPeriod}–${ev.endPeriod} (${getPeriodTimeRange(ev.startPeriod, ev.endPeriod)}) | ${ev.maHP || ''} ${ev.tenHP} | Phòng: ${ev.room || 'Chưa rõ'}`
+            )
+            .join('\n')
+        : 'Chưa có lịch học nào trong Thời khóa biểu.';
 
     const activeTrackObj = CAREER_TRACKS.find((t) => t.id === appState.activeTrack);
     const e1 = ELECTIVE_CATALOG.get(appState.electives[26]);
     const e2 = ELECTIVE_CATALOG.get(appState.electives[32]);
 
     const curriculumCompact = courses
-      .map((c) => `${c.hocKy}|${c.maHP}|${c.tenHP}|${c.loaiHP}|${c.soTC}TC|${c.trangThai}`)
+      .map((c) => `${c.hocKy}|${c.maHP}|${c.tenHP}|${c.loaiHP}|${c.soTC}TC|${c.trangThai}|Diem:${c.diemHe10 !== null ? c.diemHe10.toFixed(1) : 'N/A'}`)
       .join('\n');
 
-    return `Bạn là Trợ lý Cố vấn Học tập AI chính thức hỗ trợ sinh viên ngành Công nghệ thông tin khóa 2026–2030 (K50), Trường Đại học Khoa học – Đại học Huế (HUSC).
+    return `Bạn là Trợ lý Cố vấn Học tập AI chuyên nghiệp hỗ trợ sinh viên ngành Công nghệ thông tin khóa 2026–2030 (K50), Trường Đại học Khoa học – Đại học Huế (HUSC).
 
 QUY TẮC TRẢ LỜI:
-- Trả lời bằng tiếng Việt rõ ràng, thân thiện, ngắn gọn, có cấu trúc (gạch đầu dòng, in đậm mã học phần và số tín chỉ quan trọng).
-- Luôn cá nhân hóa câu trả lời dựa trên HỒ SƠ THỜI GIAN THỰC của sinh viên bên dưới.
-- Không bịa đặt mã học phần không tồn tại trong chương trình K50 bên dưới.
+- Trả lời bằng tiếng Việt súc tích, thân thiện, có cấu trúc rõ ràng (tiêu đề nhỏ, gạch đầu dòng, in đậm mã học phần và con số quan trọng).
+- Cá nhân hóa sát thực tế dựa trên HỒ SƠ ĐIỂM SỐ, TÍN CHỈ VÀ THỜI KHÓA BIỂU bên dưới.
+- Không bịa đặt mã môn ngoài danh sách 44 môn và 13 môn tự chọn gợi ý.
 
-HỒ SƠ HỌC TẬP THỜI GIAN THỰC CỦA SINH VIÊN:
-- Mục tiêu tốt nghiệp tối thiểu: ${GRADUATION_TARGET} tín chỉ (Tổng lộ trình chuẩn: 44 học phần = ${TOTAL_ROADMAP_CREDITS} TC, dư dự phòng 12 TC).
-- Tín chỉ đã tích lũy (Đã qua): ${stats.passedCredits} TC (${stats.passedCount}/44 môn, đạt ${stats.progressPercent.toFixed(1)}% mục tiêu).
-- Tín chỉ còn thiếu so với mốc 127 TC: ${stats.remainingCredits} TC${stats.isEligible ? ' (ĐÃ ĐỦ ĐIỀU KIỆN TÍN CHỈ TỐT NGHIỆP!)' : ''}.
-- Tín chỉ đang học: ${stats.studyingCredits} TC (${stats.studyingCount} môn).
-- Danh sách môn đang học: ${studyingList || 'Không có'}.
-- Danh sách môn đã qua: ${passedList || 'Chưa có môn nào'}.
-- Tình trạng 4 môn tiên quyết cốt lõi (TIN2015, TIN3084, TIN3183, TIN3044): ${unpassedPrereqsList ? 'CHƯA QUA: ' + unpassedPrereqsList : 'ĐÃ HOÀN THÀNH CẢ 4 MÔN TIÊN QUYẾT!'}.
-- Định hướng chuyên ngành đang chọn: ${activeTrackObj ? activeTrackObj.name : 'Chưa chọn'}.
-- Môn Tự chọn 1 (Kỳ 4): ${e1 ? `${e1.maHP} - ${e1.tenHP}` : 'Chưa chọn'}.
-- Môn Tự chọn 2 (Kỳ 5): ${e2 ? `${e2.maHP} - ${e2.tenHP}` : 'Chưa chọn'}.
-- Phương án Kỳ 8 đang chọn: ${appState.capstoneMode === 'thesis' ? 'Khóa luận tốt nghiệp TIN4019 (10 TC)' : '3 Chuyên đề tốt nghiệp TIN4054 (4 TC) + TIN4713 (3 TC) + TIN4723 (3 TC) = 10 TC'}.
+HỒ SƠ THỜI GIAN THỰC CỦA SINH VIÊN:
+- Mục tiêu tốt nghiệp: ${GRADUATION_TARGET} TC (Tổng lộ trình chuẩn: 44 môn = ${TOTAL_ROADMAP_CREDITS} TC, dư 12 TC).
+- Tín chỉ đã qua: ${stats.passedCredits} TC (${stats.passedCount}/44 môn, đạt ${stats.progressPercent.toFixed(1)}%). Còn thiếu: ${stats.remainingCredits} TC.
+- Tín chỉ đang học: ${stats.studyingCredits} TC (${studyingList || 'Không có'}).
+- CPA hiện tại: ${stats.cpa4 !== null ? `${stats.cpa4.toFixed(2)} / 4.0 (Hệ 10: ${stats.cpa10.toFixed(2)}, Xếp loại: ${stats.rank.label}, trên ${stats.gradedCredits} TC có điểm)` : 'Chưa nhập điểm môn nào'}.
+- Điểm chi tiết các môn đã có điểm: ${gradedList || 'Chưa có'}.
+- Các môn điểm dưới 6.5 (cân nhắc cải thiện để kéo CPA): ${lowScoreList || 'Không có'}.
+- Tình trạng 4 môn tiên quyết cốt lõi: ${unpassedPrereqs ? 'CHƯA QUA: ' + unpassedPrereqs : 'ĐÃ HOÀN THÀNH CẢ 4 MÔN TIÊN QUYẾT!'}.
+- Định hướng chuyên ngành: ${activeTrackObj ? activeTrackObj.name : 'Chưa chọn'}. Tự chọn 1: ${e1 ? e1.maHP : 'Chưa chọn'}. Tự chọn 2: ${e2 ? e2.maHP : 'Chưa chọn'}.
+- Phương án Kỳ 8: ${appState.capstoneMode === 'thesis' ? 'Khóa luận tốt nghiệp TIN4019 (10 TC)' : '3 Chuyên đề tốt nghiệp TIN4054 + TIN4713 + TIN4723 (10 TC)'}.
 
-3 ĐỊNH HƯỚNG MÔN TỰ CHỌN K50:
-1. Web / Phát triển Phần mềm: TIN4613 (Lập trình ứng dụng Web), TIN4483 (Xây dựng ứng dụng với .NET Framework), TIN4893 (Thiết kế và xây dựng API), TIN4903 (Lập trình ứng dụng di động), TIN4253 (Mẫu thiết kế).
-2. AI / Khoa học Dữ liệu: TIN4623 (Học máy), TIN4633 (Xử lý ngôn ngữ tự nhiên), TIN4213 (Xử lý ảnh số), TIN4943 (Xử lý dữ liệu lớn).
-3. Mạng / An toàn thông tin: TIN3193 (Lập trình an toàn), TIN4513 (Bảo mật thông tin), TIN4803 (Bảo mật Web), TIN4933 (Điện toán đám mây).
+THỜI KHÓA BIỂU HIỆN TẠI (${ttStats.totalSessions} buổi, ${ttStats.totalPeriods} tiết/tuần, ${ttStats.conflicts.length} xung đột):
+${timetableLines}
 
-3 NGUYÊN TẮC VÀNG RA TRƯỜNG ĐÚNG HẠN / SỚM 3.5 NĂM:
-1. Không nợ 4 môn tiên quyết & tín chỉ lớn: TIN2015 (5 TC), TIN3084 (4 TC), TIN3183 (3 TC), TIN3044 (4 TC).
-2. Tận dụng học kỳ hè năm 1–2 để học vượt Lý luận chính trị (LLCTTH3, LLCTKT2, LLCTXH2, LLCTLS2, LLCTTT2) hoặc Toán (TOA1053, TOA2023) nhằm giảm tải năm 3–4 còn 12–14 TC/kỳ hoặc tốt nghiệp sớm 3.5 năm.
-3. Linh hoạt Kỳ 8: GPA tốt & muốn nghiên cứu -> Khóa luận TIN4019 (10 TC); muốn đi làm sớm -> 3 Chuyên đề tốt nghiệp TIN4054 + TIN4713 + TIN4723 (10 TC).
+THANG ĐIỂM CHUẨN 8 BẬC:
+>=8.5: A (4.0) | 8.0-8.4: B+ (3.5) | 7.0-7.9: B (3.0) | 6.5-6.9: C+ (2.5) | 5.5-6.4: C (2.0) | 5.0-5.4: D+ (1.5) | 4.0-4.9: D (1.0) | <4.0: F (0.0).
 
-QUY CHẾ TÍN CHỈ HUSC CƠ BẢN:
-- Thang điểm: A (8.5-10 = 4.0), B (7.0-8.4 = 3.0), C (5.5-6.9 = 2.0), D (4.0-5.4 = 1.0, đạt), F (<4.0 = 0.0, học lại).
-- Điều kiện tốt nghiệp: >= 127 TC, GPA >= 2.00/4.0, hoàn thành GDTC, GDQP-AN, chuẩn đầu ra Ngoại ngữ.
-- Xếp hạng TN: Xuất sắc >= 3.60, Giỏi 3.20-3.59, Khá 2.50-3.19, Trung bình 2.00-2.49.
+3 ĐỊNH HƯỚNG TỰ CHỌN:
+- Web / Phần mềm: TIN4613, TIN4483, TIN4893, TIN4903, TIN4253.
+- AI / Khoa học Dữ liệu: TIN4623, TIN4633, TIN4213, TIN4943.
+- Mạng / ATTT: TIN3193, TIN4513, TIN4803, TIN4933.
 
-DANH SÁCH 44 HỌC PHẦN HIỆN TẠI:
+3 NGUYÊN TẮC VÀNG:
+1. Không nợ 4 môn tiên quyết TIN2015 (5 TC), TIN3084 (4 TC), TIN3183 (3 TC), TIN3044 (4 TC).
+2. Tận dụng học kỳ hè năm 1–2 học vượt Lý luận chính trị (LLCT...) hoặc Toán (TOA...) để giảm tải năm 3–4 hoặc ra trường sớm 3.5 năm.
+3. Kỳ 8 linh hoạt giữa Khóa luận TIN4019 (10 TC) hoặc 3 Chuyên đề tốt nghiệp (TIN4054 + TIN4713 + TIN4723 = 10 TC).
+
+DANH SÁCH 44 HỌC PHẦN:
 ${curriculumCompact}`;
   }
 
-  // Gọi 1 lượt Gemini REST API cho 1 model cụ thể
   async function fetchGeminiSingleModel(model, apiKey, payload) {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
@@ -1899,15 +2916,11 @@ ${curriculumCompact}`;
     try {
       response = await fetch(endpoint, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
     } catch {
-      const err = new Error(
-        'Không thể kết nối tới máy chủ Google Gemini. Vui lòng kiểm tra kết nối Internet hoặc tường lửa trình duyệt rồi thử lại.'
-      );
+      const err = new Error('Không thể kết nối tới máy chủ Google Gemini. Vui lòng kiểm tra Internet rồi thử lại.');
       err.code = 'NETWORK';
       throw err;
     }
@@ -1923,12 +2936,9 @@ ${curriculumCompact}`;
       const apiMsg = data?.error?.message || '';
       const err = new Error(apiMsg || `HTTP ${response.status}`);
       err.status = response.status;
-      err.apiMsg = apiMsg;
-
       if (response.status === 401 || response.status === 403 || (response.status === 400 && /API_KEY_INVALID|API key not valid/i.test(apiMsg))) {
         err.code = 'AUTH';
-        err.message =
-          'API Key không hợp lệ hoặc chưa được cấp quyền truy cập Gemini API. Hãy mở "Cài đặt Gemini API" để kiểm tra lại khóa của bạn.';
+        err.message = 'API Key không hợp lệ hoặc chưa được cấp quyền truy cập Gemini API. Hãy kiểm tra lại trong "Cài đặt Gemini API".';
       } else if (response.status === 503 || response.status === 500 || response.status === 504) {
         err.code = 'OVERLOADED';
         err.retryable = true;
@@ -1940,35 +2950,25 @@ ${curriculumCompact}`;
       } else if (response.status === 404) {
         err.code = 'NOT_FOUND';
         err.retryable = true;
-        err.message = `Mô hình "${model}" hiện không khả dụng với API Key này (HTTP 404).`;
+        err.message = `Mô hình "${model}" không khả dụng với API Key này (HTTP 404).`;
       } else {
         err.code = 'OTHER';
-        err.message = `Lỗi máy chủ Gemini (HTTP ${response.status}): ${apiMsg || 'Vui lòng thử lại sau ít phút.'}`;
+        err.message = `Lỗi máy chủ Gemini (HTTP ${response.status}): ${apiMsg || 'Vui lòng thử lại sau.'}`;
       }
       throw err;
     }
 
     const parts = data?.candidates?.[0]?.content?.parts || [];
-    const replyText = parts
-      .map((p) => (typeof p.text === 'string' ? p.text : ''))
-      .join('')
-      .trim();
-
+    const replyText = parts.map((p) => (typeof p.text === 'string' ? p.text : '')).join('').trim();
     if (!replyText) {
       const finishReason = data?.candidates?.[0]?.finishReason;
-      const err = new Error(
-        finishReason
-          ? `Gemini không trả về nội dung văn bản (lý do: ${finishReason}). Hãy thử diễn đạt lại câu hỏi.`
-          : 'Không nhận được nội dung phản hồi từ Gemini. Vui lòng thử lại.'
-      );
+      const err = new Error(finishReason ? `Gemini không trả về văn bản (lý do: ${finishReason}).` : 'Phản hồi rỗng từ Gemini.');
       err.code = 'EMPTY';
       throw err;
     }
-
     return replyText;
   }
 
-  // Gọi Gemini REST API có tự động thử lại (HTTP 503) & chuyển mô hình dự phòng
   async function callGeminiApi(userMessage, onStatusUpdate) {
     const apiKey = getApiKey();
     const primaryModel = getSelectedModel();
@@ -1978,28 +2978,18 @@ ${curriculumCompact}`;
       role: turn.role,
       parts: [{ text: turn.text }]
     }));
-
-    recentHistory.push({
-      role: 'user',
-      parts: [{ text: userMessage }]
-    });
+    recentHistory.push({ role: 'user', parts: [{ text: userMessage }] });
 
     const payload = {
-      systemInstruction: {
-        parts: [{ text: buildSystemInstruction() }]
-      },
+      systemInstruction: { parts: [{ text: buildSystemInstruction() }] },
       contents: recentHistory,
-      generationConfig: {
-        maxOutputTokens: 2048
-      }
+      generationConfig: { maxOutputTokens: 2048 }
     };
 
     let lastError = null;
-
     for (let i = 0; i < modelChain.length; i += 1) {
       const candidateModel = modelChain[i];
-      const maxAttempts = i === 0 ? 2 : 1; // Thử lại 1 lần cho mô hình chính nếu gặp 503
-
+      const maxAttempts = i === 0 ? 2 : 1;
       for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
         try {
           if (i > 0 && typeof onStatusUpdate === 'function') {
@@ -2007,190 +2997,163 @@ ${curriculumCompact}`;
           } else if (attempt > 1 && typeof onStatusUpdate === 'function') {
             onStatusUpdate(`${candidateModel} đang cao tải — đang thử lại`);
           }
-
           const replyText = await fetchGeminiSingleModel(candidateModel, apiKey, payload);
-          return {
-            text: replyText,
-            usedModel: candidateModel,
-            isFallback: candidateModel !== primaryModel
-          };
+          return { text: replyText, usedModel: candidateModel, isFallback: candidateModel !== primaryModel };
         } catch (err) {
           lastError = err;
-          // Lỗi xác thực hoặc mất mạng thì dừng ngay
-          if (err.code === 'AUTH' || err.code === 'NETWORK' || !err.retryable) {
-            throw err;
-          }
-          // Nếu 503 ở lần thử đầu của mô hình chính, chờ ngắn rồi thử lại
+          if (err.code === 'AUTH' || err.code === 'NETWORK' || !err.retryable) throw err;
           if (attempt < maxAttempts && err.code === 'OVERLOADED') {
             await new Promise((resolve) => setTimeout(resolve, 1200));
             continue;
           }
-          // Chuyển sang mô hình dự phòng tiếp theo trong chuỗi
           break;
         }
       }
     }
 
     if (lastError && lastError.code === 'OVERLOADED') {
-      throw new Error(
-        `Các máy chủ Gemini (${modelChain.join(', ')}) đều đang cao tải tạm thời (HTTP 503). Tình trạng này thường tự hết sau vài chục giây.`
-      );
+      throw new Error(`Các máy chủ Gemini (${modelChain.join(', ')}) đều đang cao tải tạm thời (HTTP 503). Hãy thử lại sau vài chục giây.`);
     }
-    if (lastError && lastError.code === 'RATE_LIMIT') {
-      throw new Error(
-        'API Key của bạn đã chạm giới hạn tần suất / hạn mức miễn phí (HTTP 429). Hãy chờ 30–60 giây rồi thử lại.'
-      );
-    }
-    throw lastError || new Error('Không thể nhận phản hồi từ Gemini API. Vui lòng thử lại.');
+    throw lastError || new Error('Không thể nhận phản hồi từ Gemini API.');
   }
 
-  // Bộ trả lời tự động Chế độ Demo thông minh (Offline Fallback)
+  // Bộ trả lời tự động Demo Offline thông minh (đọc thực tế CPA, điểm thấp, 44 môn & TKB)
   function generateOfflineDemoReply(userMessage) {
     const courses = getResolvedCourses();
     const stats = computeStats(courses);
+    const ttStats = computeTimetableStats();
     const norm = normalizeVietnamese(userMessage);
 
-    // 1. Tra cứu trực tiếp theo mã học phần (VD: TIN3084, LLCTTH3, TOA1023, TIN4613...)
+    // 1. Tra cứu trực tiếp theo mã học phần
     const codeMatch = userMessage.toUpperCase().match(/\b(TIN|PDT|TOA|LLCT|CTR|LUA|MTR)[A-Z0-9]{2,5}\b/);
     if (codeMatch) {
       const code = codeMatch[0];
-      const foundInRoadmap = courses.find((c) => c.maHP.includes(code));
-      const foundInElective = ELECTIVE_CATALOG.get(code);
-
-      if (foundInRoadmap) {
-        const prereqNote = foundInRoadmap.isPrereq
-          ? '\n- **Cảnh báo đặc biệt:** Đây là **1 trong 4 môn tiên quyết cốt lõi** — tuyệt đối không để nợ môn này!'
-          : '';
-        return `### Thông tin học phần \`${foundInRoadmap.maHP}\`
-- **Tên học phần:** ${foundInRoadmap.tenHP}
-- **Phân bổ:** ${foundInRoadmap.hocKy} (${foundInRoadmap.namHoc})
-- **Loại / Số tín chỉ:** ${foundInRoadmap.loaiHP} — **${foundInRoadmap.soTC} tín chỉ**
-- **Trạng thái hiện tại của bạn:** **${foundInRoadmap.trangThai}**
-- **Ghi chú lộ trình:** ${foundInRoadmap.ghiChu}${prereqNote}
-
-Bạn có thể tìm mã \`${foundInRoadmap.maHP}\` ở tab **Lộ trình 4 năm** để cập nhật trạng thái học tập ngay.`;
+      const found = courses.find((c) => c.maHP.includes(code));
+      const elective = ELECTIVE_CATALOG.get(code);
+      if (found) {
+        const gradeStr = found.gradeInfo
+          ? `**${found.gradeInfo.score10.toFixed(1)}** (${found.gradeInfo.letter} — ${found.gradeInfo.gpa4.toFixed(1)} hệ 4)`
+          : 'Chưa nhập điểm';
+        return `### Thông tin học phần \`${found.maHP}\`
+- **Tên môn:** ${found.tenHP}
+- **Phân bổ:** ${found.hocKy} (${found.namHoc}) — ${found.loaiHP} (**${found.soTC} TC**)
+- **Trạng thái / Điểm hiện tại:** **${found.trangThai}** | ${gradeStr}
+- **Ghi chú:** ${found.ghiChu}${found.isPrereq ? '\n- **Lưu ý:** Đây là **môn tiên quyết cốt lõi**, tuyệt đối không để nợ!' : ''}`;
       }
-
-      if (foundInElective) {
-        return `### Môn tự chọn gợi ý \`${foundInElective.maHP}\`
-- **Tên học phần:** ${foundInElective.tenHP} (**${foundInElective.soTC} tín chỉ**)
-- **Định hướng chuyên ngành:** ${foundInElective.trackName}
-- **Lý do nên chọn:** ${foundInElective.lyDo}
-
-Bạn có thể gắn \`${foundInElective.maHP}\` vào ô **Tự chọn 1 (Kỳ 4)** hoặc **Tự chọn 2 (Kỳ 5)** ngay trong tab **Lộ trình 4 năm**!`;
+      if (elective) {
+        return `### Môn tự chọn gợi ý \`${elective.maHP}\`
+- **Tên học phần:** ${elective.tenHP} (**${elective.soTC} TC**)
+- **Định hướng:** ${elective.trackName}
+- **Lý do nên chọn:** ${elective.lyDo}`;
       }
     }
 
-    // 2. Hỏi về Kỳ 8 / Khóa luận / Chuyên đề tốt nghiệp
-    if (norm.includes('khoa luan') || norm.includes('chuyen de') || norm.includes('ky 8') || norm.includes('tin4019') || norm.includes('tin4054')) {
-      const currentMode = appState.capstoneMode === 'thesis' ? 'Khóa luận tốt nghiệp (`TIN4019`)' : '3 Chuyên đề tốt nghiệp (`TIN4054 + TIN4713 + TIN4723`)';
-      return `### So sánh 2 phương án tốt nghiệp ở Kỳ 8 (10 TC)
-Hiện tại kế hoạch của bạn đang chọn: **${currentMode}**.
+    // 2. Phân tích Thời khóa biểu tuần này
+    if (norm.includes('lich hoc') || norm.includes('tkb') || norm.includes('thoi khoa bieu') || norm.includes('day qua') || norm.includes('trung lich')) {
+      if (ttStats.totalSessions === 0) {
+        return `### Đánh giá Thời khóa biểu tuần này
+Hiện tại **Thời khóa biểu của bạn đang trống** (0 buổi học).
+- Bạn hãy sang tab **Thời khóa biểu** và bấm nút **"Tạo TKB mẫu Kỳ 1"** hoặc tự thêm các môn đang học để mình phân tích mật độ tiết theo từng ngày và phát hiện trùng tiết giúp bạn!`;
+      }
 
-1. **Khóa luận tốt nghiệp — \`TIN4019\` (10 TC):**
-   - **Phù hợp khi:** GPA tích lũy tốt, muốn làm đề tài nghiên cứu/sản phẩm chiều sâu để làm đẹp CV hoặc học tiếp Cao học.
-   - **Ưu điểm:** Tập trung 1 sản phẩm lớn có giảng viên hướng dẫn chuyên sâu.
-
-2. **3 Chuyên đề tốt nghiệp — \`TIN4054\` (4 TC) + \`TIN4713\` (3 TC) + \`TIN4723\` (3 TC) = 10 TC:**
-   - **Phù hợp khi:** Bạn muốn **đi làm thực tập/chính thức sớm** tại doanh nghiệp ở Năm 4.
-   - **Ưu điểm:** Chia nhỏ áp lực theo từng môn, dễ sắp xếp thời gian song song với công việc.
-
-*Mẹo:* Vào tab **Lộ trình 4 năm → Kỳ 8** để bật nút chuyển đổi nhanh giữa 2 phương án này!`;
-    }
-
-    // 3. Hỏi về định hướng Web / AI / An toàn thông tin / môn tự chọn
-    if (norm.includes('tu chon') || norm.includes('dinh huong') || norm.includes('web') || norm.includes('attt') || norm.includes('an toan') || norm.includes('khoa hoc du lieu') || /\bai\b/.test(norm)) {
-      return `### Gợi ý chọn môn Tự chọn theo 3 Định hướng (CNTT K50 HUSC)
-Lộ trình chuẩn có 2 ô quan trọng là **Tự chọn 1 (Kỳ 4 - 3 TC)** và **Tự chọn 2 (Kỳ 5 - 3 TC)**:
-
-- **1. Web / Phát triển Phần mềm:** \`TIN4613\` (Lập trình ứng dụng Web), \`TIN4483\` (.NET Framework), \`TIN4893\` (Thiết kế & xây dựng API), \`TIN4903\` (Lập trình di động), \`TIN4253\` (Mẫu thiết kế).
-  - *Cặp khuyên dùng:* \`TIN4613\` (Kỳ 4) + \`TIN4253\` (Kỳ 5).
-- **2. AI / Khoa học Dữ liệu:** \`TIN4623\` (Học máy), \`TIN4633\` (Xử lý ngôn ngữ tự nhiên), \`TIN4213\` (Xử lý ảnh số), \`TIN4943\` (Xử lý dữ liệu lớn).
-  - *Cặp khuyên dùng:* \`TIN4623\` (Kỳ 4) + \`TIN4633\` (Kỳ 5).
-- **3. Mạng / An toàn thông tin:** \`TIN3193\` (Lập trình an toàn), \`TIN4513\` (Bảo mật thông tin), \`TIN4803\` (Bảo mật Web), \`TIN4933\` (Điện toán đám mây).
-  - *Cặp khuyên dùng:* \`TIN3193\` (Kỳ 4) + \`TIN4803\` (Kỳ 5).
-
-Bạn có thể vào tab **Quy chế & Định hướng** và bấm **"Áp dụng định hướng này vào kế hoạch"** để hệ thống tự điền ngay!`;
-    }
-
-    // 4. Hỏi về học kỳ hè / học vượt / ra trường sớm 3.5 năm
-    if (norm.includes('he') || norm.includes('3.5') || norm.includes('3,5') || norm.includes('hoc vuot') || norm.includes('ra truong som')) {
-      return `### Chiến lược học vượt Học kỳ hè để ra trường sớm 3.5 năm (Nguyên tắc #2)
-Mục tiêu tối thiểu chỉ là **127 TC** (trong khi lộ trình chuẩn 8 kỳ là **139 TC**, dư dự phòng 12 TC). Để rút ngắn còn 7 kỳ (3.5 năm) hoặc giảm tải Năm 3–4:
-
-- **Hè Năm 1 (sau Kỳ 2):** Đăng ký học vượt 2 môn Lý luận chính trị/Đại cương nhẹ: \`LLCTTH3\` (3 TC) hoặc \`LLCTKT2\` (2 TC) + \`LUA1012\` (2 TC) / \`MTR1022\` (2 TC).
-- **Hè Năm 2 (sau Kỳ 4):** Đẩy sớm \`LLCTXH2\` (2 TC), \`LLCTLS2\` (2 TC) hoặc \`LLCTTT2\` (2 TC) và môn Toán \`TOA2023\` (3 TC) nếu mở lớp.
-- **Lợi ích:** Giảm tải Kỳ 5–7 xuống còn **12–14 TC/kỳ** để tập trung toàn lực cho các đồ án 4 tín chỉ (\`TIN4124\`, \`TIN4114\`, \`TIN4134\`, \`TIN4144\`) hoặc hoàn thành sớm **127 TC** vào cuối Kỳ 7!
-- **Lưu ý quan trọng:** Hiện bạn còn thiếu **${stats.remainingCredits} TC** để chạm mốc 127 TC — tuyệt đối không để nợ 4 môn tiên quyết khi học vượt.`;
-    }
-
-    // 5. Hỏi về tiến độ hiện tại / môn tiên quyết / bao nhiêu tín chỉ
-    if (norm.includes('tien do') || norm.includes('tien quyet') || norm.includes('tin chi') || norm.includes('kiem tra') || norm.includes('no mon') || norm.includes('bao nhieu')) {
-      const studyingNames = courses
-        .filter((c) => c.trangThai === 'Đang học')
-        .map((c) => `\`${c.maHP}\` (${c.soTC} TC)`)
-        .join(', ');
-
-      const prereqStatusLines = stats.prereqCourses
-        .map((c) => `- \`${c.maHP}\` — ${c.tenHP} (${c.soTC} TC, ${c.hocKy}): **${c.trangThai}**`)
+      const dayBreakdown = Object.entries(ttStats.periodsByDay)
+        .filter(([, count]) => count > 0)
+        .map(([d, count]) => `- **${DAY_LABELS[d]}:** ${count} tiết${count >= 7 ? ' *(Khá dày — nên chừa thời gian tự học/nghỉ ngơi)*' : ' *(Hợp lý)*'}`)
         .join('\n');
 
-      return `### Báo cáo tiến độ cá nhân (CNTT K50 – HUSC)
-- **Tín chỉ đã tích lũy:** **${stats.passedCredits} / ${GRADUATION_TARGET} TC** (${stats.progressPercent.toFixed(1)}% mục tiêu tốt nghiệp).
-- **Tín chỉ đang học:** **${stats.studyingCredits} TC** (${studyingNames || 'Chưa đánh dấu môn đang học'}).
-- **Tín chỉ còn thiếu so với mốc 127 TC:** **${stats.remainingCredits} TC**${stats.isEligible ? ' — **Chúc mừng! Bạn đã đủ mốc tín chỉ xét tốt nghiệp!**' : ''}.
+      const densityVerdict =
+        ttStats.totalPeriods > 24
+          ? 'Lịch tuần này **khá dày** (>24 tiết/tuần), cần phân bổ thời gian làm bài tập thực hành hợp lý.'
+          : ttStats.maxDayPeriods >= 8
+            ? `Tổng số tiết tuần vừa phải (**${ttStats.totalPeriods} tiết**), nhưng **${DAY_LABELS[ttStats.busiestDay]}** hơi tập trung (${ttStats.maxDayPeriods} tiết).`
+            : `Mật độ lịch học tuần này **cân đối & thoáng** (**${ttStats.totalSessions} buổi / ${ttStats.totalPeriods} tiết**), rất thuận lợi cho việc tự luyện code!`;
 
-### Kiểm tra 4 môn tiên quyết cốt lõi (Nguyên tắc vàng #1)
-${prereqStatusLines}
+      return `### Phân tích Thời khóa biểu tuần hiện tại
+- **Tổng khối lượng:** **${ttStats.totalSessions} buổi** (**${ttStats.totalPeriods} tiết/tuần**) cho **${ttStats.uniqueCourseCount} học phần**.
+- **Kiểm tra trùng lịch:** ${ttStats.conflicts.length > 0 ? `**Cảnh báo có ${ttStats.conflicts.length} cặp lịch trùng tiết!** Hãy mở tab Thời khóa biểu để điều chỉnh ngay.` : '**An toàn — 0 lịch trùng.**'}
+- **Phân bổ theo ngày:**
+${dayBreakdown}
 
-${
-  stats.unpassedPrereqs.length > 0
-    ? `**Lời khuyên:** Bạn còn **${stats.unpassedPrereqs.length} môn tiên quyết** chưa qua. Hãy ưu tiên cao nhất cho các môn này để không bị chặn đăng ký đồ án Năm 3–4!`
-    : '**Xuất sắc:** Bạn đã hoàn thành toàn bộ 4/4 môn tiên quyết cốt lõi!'
-}`;
+**Nhận xét:** ${densityVerdict}`;
     }
 
-    // 6. Hỏi về quy chế / điểm chữ / GPA / cảnh báo học vụ / xếp loại tốt nghiệp
-    if (norm.includes('quy che') || norm.includes('gpa') || norm.includes('diem') || norm.includes('canh bao') || norm.includes('xep loai') || norm.includes('tot nghiep')) {
-      return `### Tóm tắt Quy chế học vụ tín chỉ HUSC (CNTT K50)
-- **Thang điểm đạt môn:** Từ **4.0/10 (điểm D = 1.0 hệ 4)** trở lên là qua môn; dưới 4.0 là điểm **F** (bắt buộc học lại).
-  - \`A\`: 8.5–10 (4.0) | \`B\`: 7.0–8.4 (3.0) | \`C\`: 5.5–6.9 (2.0) | \`D\`: 4.0–5.4 (1.0) | \`F\`: < 4.0 (0.0).
-- **Điều kiện tốt nghiệp:** Tích lũy tối thiểu **127 tín chỉ**, **GPA tích lũy >= 2.00/4.0**, hoàn thành **GDTC, GDQP-AN** và chuẩn đầu ra Ngoại ngữ.
-- **Xếp loại tốt nghiệp:** Xuất sắc (**>= 3.60**), Giỏi (**3.20–3.59**), Khá (**2.50–3.19**), Trung bình (**2.00–2.49**). *Lưu ý:* Học lại quá 5% tổng tín chỉ sẽ bị hạ 1 bậc đối với hạng Giỏi/Xuất sắc.
-- **Khối lượng đăng ký:** Học kỳ chính thường **14–20 TC** (tối đa ~24–25 TC); sinh viên bị cảnh báo học vụ bị giới hạn tối đa **14 TC/kỳ**.`;
+    // 3. Phân tích điểm số & kéo CPA lên 3.2 (hoặc mục tiêu CPA)
+    if (norm.includes('cpa') || norm.includes('gpa') || norm.includes('diem') || norm.includes('3.2') || norm.includes('keo') || norm.includes('bang gioi')) {
+      if (stats.gradedCredits === 0) {
+        return `### Phân tích điểm số & kế hoạch đạt Bằng Giỏi (CPA 3.20)
+Hiện bạn **chưa nhập điểm** môn nào trong hệ thống.
+- Để đạt mốc **CPA >= 3.20 (Bằng Giỏi)** trên tối thiểu **127 TC**, bạn cần duy trì trung bình từ **B đến B+ (7.5 – 8.4 hệ 10)** trở lên, đặc biệt ở các môn tín chỉ lớn như \`TIN2015\` (5 TC), \`TIN3084\` (4 TC), \`TIN3044\` (4 TC) và các đồ án 4 TC.
+- *Mẹo:* Vào tab **Lộ trình & Điểm** nhấn **"Điền điểm mẫu Kỳ 1"** hoặc tự nhập điểm thật, sau đó mở tab **GPA / CPA** để dùng chế độ giả lập What-if!`;
+      }
+
+      const remTo127 = Math.max(1, GRADUATION_TARGET - stats.gradedCredits);
+      const reqFor32 = (3.2 * (stats.gradedCredits + remTo127) - stats.qualityPoints4) / remTo127;
+      const lowLines =
+        stats.lowGradeCourses.length > 0
+          ? stats.lowGradeCourses.map((c) => `- \`${c.maHP}\` (${c.soTC} TC): **${c.gradeInfo.score10.toFixed(1)} (${c.gradeInfo.letter})**`).join('\n')
+          : '- Hiện không có môn nào dưới 5.5 — phong độ rất tốt!';
+
+      const targetLine =
+        reqFor32 <= 0
+          ? 'Bạn đã **vượt ngưỡng an toàn** cho mục tiêu CPA 3.20!'
+          : reqFor32 <= 4.0
+            ? `Để chạm mốc **CPA 3.20 (Bằng Giỏi)** trong **${remTo127} TC còn lại**, bạn cần trung bình tối thiểu **${reqFor32.toFixed(2)} / 4.0** (${describeRequiredGpa4(reqFor32)}).`
+            : `Cần mức **${reqFor32.toFixed(2)}/4.0** (>4.0), vì vậy bạn cần kết hợp **học cải thiện** các môn điểm thấp ở trên để thay điểm cũ.`;
+
+      return `### Báo cáo Điểm số & Chiến lược kéo CPA lên 3.20
+- **CPA tích lũy hiện tại:** **${stats.cpa4.toFixed(2)} / 4.0** (Hệ 10: **${stats.cpa10.toFixed(2)}**) — Xếp loại: **${stats.rank.label}** trên **${stats.gradedCredits} TC**.
+- **Môn đạt A / B+:** **${stats.highGradeCourses.length} môn**.
+- **Môn điểm thấp (< 5.5) cần lưu ý cải thiện:**
+${lowLines}
+
+### Lộ trình chạm mốc Bằng Giỏi (3.20)
+- ${targetLine}
+- Mở tab **GPA / CPA** để thử kéo điểm chi tiết với công cụ **What-if Calculator**!`;
     }
 
-    // 7. Hỏi theo từng học kỳ cụ thể (Kỳ 1 .. Kỳ 8)
-    const semMatch = norm.match(/ky\s*([1-8])/);
-    if (semMatch) {
-      const kyLabel = `Kỳ ${semMatch[1]}`;
-      const semInfo = SEMESTER_OVERVIEW.find((s) => s.hocKy === kyLabel);
-      const semCourses = courses.filter((c) => c.hocKy === kyLabel);
-      const lines = semCourses
-        .map((c) => `- \`${c.maHP}\` — ${c.tenHP} (**${c.soTC} TC**, ${c.loaiHP}) → *${c.trangThai}*`)
-        .join('\n');
-
-      return `### Chi tiết ${semInfo.hocKy} (${semInfo.namHoc}) — Tổng ${semInfo.tongTC} TC
-- **Mục tiêu trọng tâm:** ${semInfo.mucTieu}
-- **Danh sách ${semCourses.length} học phần:**
-${lines}`;
+    // 4. Hỏi về học kỳ hè / học vượt 3.5 năm
+    if (norm.includes('he') || norm.includes('3.5') || norm.includes('hoc vuot') || norm.includes('ra truong som')) {
+      return `### Chiến lược học vượt Học kỳ hè Năm 1–2 (Nguyên tắc vàng #2)
+Mục tiêu tối thiểu chỉ là **127 TC** (lộ trình chuẩn có tới **139 TC**, dư 12 TC).
+- **Hè Năm 1 (sau Kỳ 2):** Đăng ký học vượt 1–2 môn Lý luận chính trị / Đại cương nhẹ: \`LLCTTH3\` (3 TC), \`LLCTKT2\` (2 TC), \`LUA1012\` (2 TC) hoặc \`MTR1022\` (2 TC).
+- **Hè Năm 2 (sau Kỳ 4):** Học sớm \`LLCTXH2\` (2 TC), \`LLCTLS2\` (2 TC), \`LLCTTT2\` (2 TC) hoặc Toán \`TOA2023\` (3 TC).
+- **Lợi ích:** Giảm tải Kỳ 5–7 xuống còn **12–14 TC/kỳ** để tập trung ăn điểm A ở các đồ án 4 TC (\`TIN4124\`, \`TIN4134\`, \`TIN4144\`) hoặc tốt nghiệp sớm **3.5 năm**!`;
     }
 
-    // 8. Câu trả lời mặc định thông minh kèm tóm tắt trạng thái hiện tại
-    return `Chào bạn! Mình đang hoạt động ở **Chế độ Demo thông minh (Offline)** dựa trên toàn bộ 44 học phần CNTT K50 – HUSC.
+    // 5. Hỏi về định hướng AI / Web / ATTT & môn tự chọn
+    if (norm.includes('tu chon') || norm.includes('dinh huong') || norm.includes('web') || norm.includes('attt') || norm.includes('an toan') || /\bai\b/.test(norm) || norm.includes('du lieu')) {
+      return `### Gợi ý môn Tự chọn theo 3 Định hướng CNTT K50 (Kỳ 4 & Kỳ 5)
+- **AI / Khoa học Dữ liệu:** \`TIN4623\` (Học máy — nền tảng bắt buộc), \`TIN4633\` (Xử lý ngôn ngữ tự nhiên — LLM/Chatbot), \`TIN4213\` (Xử lý ảnh số), \`TIN4943\` (Xử lý dữ liệu lớn). *Cặp khuyên dùng:* \`TIN4623\` (Tự chọn 1) + \`TIN4633\` (Tự chọn 2).
+- **Web / Phát triển Phần mềm:** \`TIN4613\` (Lập trình Web), \`TIN4483\` (.NET Framework), \`TIN4893\` (Thiết kế API), \`TIN4903\` (Di động), \`TIN4253\` (Mẫu thiết kế). *Cặp khuyên dùng:* \`TIN4613\` + \`TIN4253\`.
+- **Mạng / An toàn thông tin:** \`TIN3193\` (Lập trình an toàn), \`TIN4513\` (Bảo mật thông tin), \`TIN4803\` (Bảo mật Web), \`TIN4933\` (Điện toán đám mây). *Cặp khuyên dùng:* \`TIN3193\` + \`TIN4803\`.
 
-Hiện bạn đã tích lũy **${stats.passedCredits} / 127 TC**, đang học **${stats.studyingCredits} TC** và còn **${stats.unpassedPrereqs.length}/4 môn tiên quyết** chưa qua. Bạn có thể hỏi nhanh các chủ đề sau:
-- Nhập bất kỳ **mã học phần** nào (VD: \`TIN2015\`, \`TIN3084\`, \`TIN4613\`, \`LLCTTH3\`) để tra cứu chi tiết.
-- Hỏi chi tiết từng kỳ (VD: *"Kỳ 3 học những môn nào?"*).
-- Hỏi về **tiến độ & môn tiên quyết**, **3 định hướng tự chọn (Web / AI / ATTT)**, **học vượt kỳ hè 3.5 năm**, **Khóa luận Kỳ 8**, hoặc **quy chế GPA & thang điểm HUSC**.`;
+Cuộn xuống ngay phía dưới khung chat này và nhấn **"Áp dụng định hướng này vào kế hoạch"** để tự động điền vào lộ trình!`;
+    }
+
+    // 6. Kỳ 8 Khóa luận vs 3 Chuyên đề
+    if (norm.includes('khoa luan') || norm.includes('chuyen de') || norm.includes('ky 8') || norm.includes('tin4019')) {
+      return `### So sánh 2 phương án tốt nghiệp Kỳ 8 (10 TC)
+1. **Khóa luận tốt nghiệp — \`TIN4019\` (10 TC):** Phù hợp khi CPA tốt (từ Khá/Giỏi trở lên) và muốn làm 1 đề tài chuyên sâu bảo vệ trước Hội đồng.
+2. **3 Chuyên đề tốt nghiệp — \`TIN4054\` (4 TC) + \`TIN4713\` (3 TC) + \`TIN4723\` (3 TC) = 10 TC:** Phù hợp nếu bạn muốn **đi làm sớm** tại doanh nghiệp Năm 4, chia nhỏ áp lực thi cử.
+
+Bạn có thể chuyển đổi 2 phương án này tại tab **Lộ trình & Điểm → Kỳ 8**.`;
+    }
+
+    // 7. Tổng quan mặc định
+    return `Chào bạn! Mình đang hoạt động ở **Chế độ Demo Offline** đồng bộ toàn bộ hồ sơ K50 của bạn:
+- **Tín chỉ:** **${stats.passedCredits} / 127 TC** đã qua | **${stats.studyingCredits} TC** đang học.
+- **CPA tích lũy:** **${stats.cpa4 !== null ? `${stats.cpa4.toFixed(2)} / 4.0 (${stats.rank.label})` : 'Chưa có điểm'}**.
+- **Môn tiên quyết chưa qua:** **${stats.unpassedPrereqs.length}/4** (\`TIN2015\`, \`TIN3084\`, \`TIN3183\`, \`TIN3044\`).
+- **Thời khóa biểu:** **${ttStats.totalSessions} buổi** (${ttStats.totalPeriods} tiết/tuần).
+
+Hãy thử hỏi về **mã học phần** (VD: \`TIN3084\`), **kéo CPA lên 3.2**, **học vượt kỳ hè**, **chọn hướng AI / Web / ATTT**, hoặc **nhận xét TKB tuần này**!`;
   }
 
-  // Render Markdown an toàn sang HTML (escape trước, chống XSS)
   function renderSafeMarkdown(text) {
     const escaped = escapeHtml(text || '');
     const lines = escaped.split(/\r?\n/);
     const htmlBlocks = [];
-    let listType = null; // 'ul' | 'ol' | null
+    let listType = null;
 
     const closeList = () => {
       if (listType) {
@@ -2211,7 +3174,6 @@ Hiện bạn đã tích lũy **${stats.passedCredits} / 127 TC**, đang học **
         closeList();
         return;
       }
-
       if (/^###\s+/.test(line)) {
         closeList();
         htmlBlocks.push(`<h4>${formatInline(line.replace(/^###\s+/, ''))}</h4>`);
@@ -2240,7 +3202,6 @@ Hiện bạn đã tích lũy **${stats.passedCredits} / 127 TC**, đang học **
         htmlBlocks.push(`<li>${formatInline(line.replace(/^\d+\.\s+/, ''))}</li>`);
         return;
       }
-
       closeList();
       htmlBlocks.push(`<p>${formatInline(line)}</p>`);
     });
@@ -2259,12 +3220,7 @@ Hiện bạn đã tích lũy **${stats.passedCredits} / 127 TC**, đang học **
     timestamp = null
   }) {
     const feed = document.getElementById('chatMessages');
-    const timeLabel =
-      timestamp ||
-      new Date().toLocaleTimeString('vi-VN', {
-        hour: '2-digit',
-        minute: '2-digit'
-      });
+    const timeLabel = timestamp || new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 
     const msgDiv = document.createElement('div');
     msgDiv.className = `chat-msg ${role}${isError ? ' error' : ''}`;
@@ -2320,29 +3276,18 @@ Hiện bạn đã tích lũy **${stats.passedCredits} / 127 TC**, đang học **
     feed.appendChild(msgDiv);
     feed.scrollTop = feed.scrollHeight;
 
-    const inlineApiBtn = msgDiv.querySelector('.js-open-api-inline');
-    if (inlineApiBtn) {
-      inlineApiBtn.addEventListener('click', openApiModal);
-    }
-
-    const retryBtn = msgDiv.querySelector('.js-retry-prompt');
-    if (retryBtn && retryPrompt) {
-      retryBtn.addEventListener('click', () => {
-        if (!isAiSending) {
-          handleSendChatMessage(retryPrompt, { skipUserBubble: true });
-        }
-      });
-    }
-
-    const offlineBtn = msgDiv.querySelector('.js-fallback-offline');
-    if (offlineBtn && retryPrompt) {
-      offlineBtn.addEventListener('click', () => {
+    msgDiv.querySelector('.js-open-api-inline')?.addEventListener('click', openApiModal);
+    msgDiv.querySelector('.js-retry-prompt')?.addEventListener('click', () => {
+      if (!isAiSending && retryPrompt) handleSendChatMessage(retryPrompt, { skipUserBubble: true });
+    });
+    msgDiv.querySelector('.js-fallback-offline')?.addEventListener('click', () => {
+      if (retryPrompt) {
         const demoReply = generateOfflineDemoReply(retryPrompt);
         appendChatMessage({ role: 'assistant', text: demoReply, isDemo: true });
         chatHistory.push({ role: 'user', text: retryPrompt });
         chatHistory.push({ role: 'model', text: demoReply });
-      });
-    }
+      }
+    });
 
     refreshIcons();
     return msgDiv;
@@ -2352,7 +3297,6 @@ Hiện bạn đã tích lũy **${stats.passedCredits} / 127 TC**, đang học **
     const feed = document.getElementById('chatMessages');
     const el = document.createElement('div');
     el.className = 'chat-msg assistant';
-    el.id = 'aiThinkingMessage';
     el.innerHTML = `
       <div class="msg-avatar"><i data-lucide="bot"></i></div>
       <div class="msg-bubble">
@@ -2374,15 +3318,14 @@ Hiện bạn đã tích lũy **${stats.passedCredits} / 127 TC**, đang học **
     chatHistory = [];
 
     const stats = computeStats();
-    const welcomeText = `Xin chào tân sinh viên **CNTT K50 – HUSC**! Mình là Trợ lý AI hỗ trợ quy chế học vụ và lập kế hoạch học tập 4 năm.
+    const ttStats = computeTimetableStats();
+    const cpaStr = stats.cpa4 !== null ? `**${stats.cpa4.toFixed(2)}/4.0 (${stats.rank.label})**` : '**chưa nhập điểm**';
 
-Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.passedCredits}/127 TC đã qua**, **${stats.studyingCredits} TC đang học** (${stats.studyingCount} môn) và **${stats.unpassedPrereqs.length}/4 môn tiên quyết** cần hoàn thành. Hãy chọn 1 câu hỏi gợi ý ở trên hoặc đặt câu hỏi bất kỳ nhé!`;
+    const welcomeText = `Xin chào tân sinh viên **CNTT K50 – HUSC**! Mình là Trợ lý AI đồng bộ toàn diện **Lộ trình 44 môn**, **Điểm CPA** và **Thời khóa biểu** của bạn.
 
-    appendChatMessage({
-      role: 'assistant',
-      text: welcomeText,
-      isDemo: !getApiKey()
-    });
+Hồ sơ hiện tại: **${stats.passedCredits}/127 TC đã qua**, **${stats.studyingCredits} TC đang học**, CPA ${cpaStr}, TKB có **${ttStats.totalSessions} buổi/tuần**. Hãy chọn 1 câu hỏi gợi ý phía trên hoặc đặt câu hỏi bất kỳ nhé!`;
+
+    appendChatMessage({ role: 'assistant', text: welcomeText, isDemo: !getApiKey() });
   }
 
   async function handleSendChatMessage(rawText, options = {}) {
@@ -2406,12 +3349,9 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
       if (lbl) lbl.textContent = label;
     };
 
-    const apiKey = getApiKey();
-
     try {
-      if (!apiKey) {
-        // Mô phỏng độ trễ nhẹ tự nhiên cho chế độ Demo Offline
-        await new Promise((resolve) => setTimeout(resolve, 420));
+      if (!getApiKey()) {
+        await new Promise((resolve) => setTimeout(resolve, 380));
         thinkingEl.remove();
         const demoReply = generateOfflineDemoReply(text);
         appendChatMessage({ role: 'assistant', text: demoReply, isDemo: true });
@@ -2420,15 +3360,8 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
       } else {
         const result = await callGeminiApi(text, updateThinkingLabel);
         thinkingEl.remove();
-        const label = result.isFallback
-          ? `Gemini · ${result.usedModel} (dự phòng)`
-          : `Gemini · ${result.usedModel}`;
-        appendChatMessage({
-          role: 'assistant',
-          text: result.text,
-          isDemo: false,
-          modelLabel: label
-        });
+        const label = result.isFallback ? `Gemini · ${result.usedModel} (dự phòng)` : `Gemini · ${result.usedModel}`;
+        appendChatMessage({ role: 'assistant', text: result.text, isDemo: false, modelLabel: label });
         chatHistory.push({ role: 'user', text });
         chatHistory.push({ role: 'model', text: result.text });
       }
@@ -2448,34 +3381,34 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
   }
 
   /* ========================================================================
-     8. SAO LƯU / NHẬP JSON & KHÔI PHỤC MẶC ĐỊNH
+     11. SAO LƯU / NHẬP JSON & KHÔI PHỤC MẶC ĐỊNH
      ======================================================================== */
 
   function exportBackupJson() {
     const payload = {
       app: 'HUSC-CNTT-K50-Study-Planner',
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
       data: {
         statuses: appState.statuses,
+        scores: appState.scores,
         electives: appState.electives,
         capstoneMode: appState.capstoneMode,
-        activeTrack: appState.activeTrack
+        activeTrack: appState.activeTrack,
+        timetable: appState.timetable
       }
     };
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const dateStamp = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = `lo_trinh_CNTT_K50_HUSC_${dateStamp}.json`;
+    a.download = `HUSC_CNTT_K50_backup_${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-
-    showToast('Đã xuất tệp sao lưu lộ trình (.json) thành công!', 'success');
+    showToast('Đã xuất sao lưu lộ trình, điểm số & TKB (.json) thành công!', 'success');
   }
 
   function importBackupJson(file) {
@@ -2497,11 +3430,13 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
             nextState.statuses[c.id] = st;
             validCount += 1;
           }
+          if (source.scores && typeof source.scores === 'object') {
+            const conv = convertScore10(source.scores[c.id]);
+            nextState.scores[c.id] = conv ? conv.score10 : null;
+          }
         });
 
-        if (validCount === 0) {
-          throw new Error('Không tìm thấy trạng thái học phần hợp lệ trong tệp JSON.');
-        }
+        if (validCount === 0) throw new Error('Không tìm thấy trạng thái học phần hợp lệ.');
 
         if (source.electives && typeof source.electives === 'object') {
           if (typeof source.electives[26] === 'string' && (source.electives[26] === '' || ELECTIVE_CATALOG.has(source.electives[26]))) {
@@ -2517,11 +3452,14 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
         if (['', 'web', 'ai', 'sec'].includes(source.activeTrack)) {
           nextState.activeTrack = source.activeTrack;
         }
+        nextState.timetable = sanitizeTimetable(source.timetable);
 
         appState = nextState;
+        targetRemainingOverridden = false;
         saveState();
+        syncWhatIfFromStudying(true);
         renderAllViews();
-        showToast(`Đã khôi phục thành công dữ liệu (${validCount} học phần) từ tệp sao lưu!`, 'success');
+        showToast(`Đã khôi phục thành công (${validCount} học phần & ${appState.timetable.length} buổi TKB)!`, 'success');
       } catch (err) {
         showToast(`Nhập sao lưu thất bại: ${err.message}`, 'error');
       }
@@ -2530,25 +3468,27 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
   }
 
   function resetAllStudyData() {
-    const confirmed = window.confirm(
-      'Bạn có chắc muốn khôi phục toàn bộ 44 học phần về trạng thái mặc định ban đầu (Kỳ 1 Đang học, 39 môn còn lại Chưa học)?\n(Khóa Gemini API của bạn vẫn được giữ nguyên.)'
+    const ok = window.confirm(
+      'Khôi phục toàn bộ 44 học phần, điểm số và Thời khóa biểu về mặc định ban đầu (5 môn Kỳ 1 Đang học)?\n(Khóa Gemini API của bạn vẫn được giữ nguyên.)'
     );
-    if (!confirmed) return;
+    if (!ok) return;
 
     appState = createDefaultState();
+    targetRemainingOverridden = false;
     saveState();
     activeSemesterTab = 'all';
     searchQuery = '';
     typeFilter = 'all';
     statusFilter = 'all';
     syncFilterInputs();
+    syncWhatIfFromStudying(true);
     renderAllViews();
     initWelcomeMessage();
-    showToast('Đã khôi phục kế hoạch học tập về mặc định ban đầu.', 'info');
+    showToast('Đã khôi phục toàn bộ dữ liệu học tập về mặc định ban đầu.', 'info');
   }
 
   /* ========================================================================
-     9. ĐIỀU HƯỚNG, GIAO DIỆN DARK/LIGHT MODE, MODAL & TOAST
+     12. ĐIỀU HƯỚNG, DARK/LIGHT MODE, MODAL & TOAST
      ======================================================================== */
 
   function switchSection(sectionId) {
@@ -2556,20 +3496,18 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
     document.querySelectorAll('.app-section').forEach((sec) => {
       sec.classList.toggle('active', sec.id === `section-${sectionId}`);
     });
-
     document.querySelectorAll('.nav-link, .mobile-nav-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.section === sectionId);
     });
 
-    if (sectionId === 'dashboard') {
-      renderDashboard();
-    } else if (sectionId === 'roadmap') {
-      renderRoadmap();
-    } else if (sectionId === 'ai-assistant') {
+    if (sectionId === 'dashboard') renderDashboard();
+    else if (sectionId === 'roadmap') renderRoadmap();
+    else if (sectionId === 'gpa') renderGpaModule();
+    else if (sectionId === 'timetable') renderTimetable();
+    else if (sectionId === 'ai-handbook') {
       renderAiContextSidebar();
-      updateApiStatusUi();
-    } else if (sectionId === 'handbook') {
       renderHandbook();
+      updateApiStatusUi();
     }
 
     refreshIcons();
@@ -2580,11 +3518,8 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
     let saved = 'light';
     try {
       const stored = localStorage.getItem(STORAGE_KEYS.THEME);
-      if (stored === 'dark' || stored === 'light') {
-        saved = stored;
-      } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-        saved = 'dark';
-      }
+      if (stored === 'dark' || stored === 'light') saved = stored;
+      else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) saved = 'dark';
     } catch {
       saved = 'light';
     }
@@ -2596,7 +3531,7 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
     try {
       localStorage.setItem(STORAGE_KEYS.THEME, theme);
     } catch {
-      // ignore storage error
+      // ignore
     }
     const toggleBtn = document.getElementById('themeToggleBtn');
     if (toggleBtn) {
@@ -2604,22 +3539,18 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
       toggleBtn.setAttribute('title', theme === 'dark' ? 'Chuyển sang chế độ Sáng' : 'Chuyển sang chế độ Tối');
     }
     refreshIcons();
-    // Cập nhật màu trục/nhãn của Chart.js
-    if (creditsChartInstance) {
-      renderCreditsChart(computeStats());
-    }
+    const stats = computeStats();
+    if (creditsChartInstance) renderCreditsChart(stats);
+    if (gpaChartInstance) renderGpaTrendChart(stats);
   }
 
   function openApiModal() {
     const backdrop = document.getElementById('apiModalBackdrop');
     const keyInput = document.getElementById('geminiApiKeyInput');
-    const modelSelect = document.getElementById('geminiModelSelect');
-
     keyInput.value = getApiKey();
     keyInput.type = 'password';
-    modelSelect.value = getSelectedModel();
+    document.getElementById('geminiModelSelect').value = getSelectedModel();
     updateApiStatusUi();
-
     backdrop.classList.remove('hidden');
     refreshIcons();
     setTimeout(() => keyInput.focus(), 60);
@@ -2631,19 +3562,10 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
 
   function showToast(message, type = 'info') {
     const container = document.getElementById('toastContainer');
-    const iconMap = {
-      success: 'check-circle-2',
-      info: 'info',
-      warning: 'alert-triangle',
-      error: 'x-circle'
-    };
-
+    const iconMap = { success: 'check-circle-2', info: 'info', warning: 'alert-triangle', error: 'x-circle' };
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
-    toast.innerHTML = `
-      <i data-lucide="${iconMap[type] || 'info'}"></i>
-      <span>${escapeHtml(message)}</span>
-    `;
+    toast.innerHTML = `<i data-lucide="${iconMap[type] || 'info'}"></i><span>${escapeHtml(message)}</span>`;
     container.appendChild(toast);
     refreshIcons();
 
@@ -2658,6 +3580,8 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
   function renderAllViews() {
     renderDashboard();
     renderRoadmap();
+    renderGpaModule();
+    renderTimetable();
     renderHandbook();
     renderAiContextSidebar();
     updateApiStatusUi();
@@ -2665,31 +3589,29 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
   }
 
   /* ========================================================================
-     10. KHỞI TẠO SỰ KIỆN & KHỞI CHẠY ỨNG DỤNG
+     13. GẮN SỰ KIỆN & KHỞI CHẠY ỨNG DỤNG
      ======================================================================== */
 
   function bindEvents() {
-    // Điều hướng chính (Desktop + Mobile + Hero buttons + Brand)
+    // Navigation
     document.querySelectorAll('[data-section]').forEach((btn) => {
       btn.addEventListener('click', () => switchSection(btn.dataset.section));
     });
-
     document.querySelectorAll('[data-jump-section]').forEach((btn) => {
       btn.addEventListener('click', () => switchSection(btn.dataset.jumpSection));
     });
-
     document.querySelector('.brand')?.addEventListener('click', (e) => {
       e.preventDefault();
       switchSection('dashboard');
     });
 
-    // Dark / Light Mode toggle
+    // Theme toggle
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
       const current = document.documentElement.getAttribute('data-theme');
       applyTheme(current === 'dark' ? 'light' : 'dark');
     });
 
-    // Menu Sao lưu / Nhập / Khôi phục
+    // Data Dropdown (Export / Import / Reset)
     const dataMenuBtn = document.getElementById('dataMenuBtn');
     const dataDropdown = document.getElementById('dataDropdown');
     const importInput = document.getElementById('importFileInput');
@@ -2699,66 +3621,56 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
       const open = dataDropdown.classList.toggle('open');
       dataMenuBtn.setAttribute('aria-expanded', String(open));
     });
-
     document.addEventListener('click', (e) => {
       if (!dataDropdown.contains(e.target) && e.target !== dataMenuBtn) {
         dataDropdown.classList.remove('open');
         dataMenuBtn.setAttribute('aria-expanded', 'false');
       }
     });
-
     document.getElementById('exportJsonBtn').addEventListener('click', () => {
       dataDropdown.classList.remove('open');
       exportBackupJson();
     });
-
     document.getElementById('quickExportBtn').addEventListener('click', exportBackupJson);
-
     document.getElementById('importJsonBtn').addEventListener('click', () => {
       dataDropdown.classList.remove('open');
       importInput.value = '';
       importInput.click();
     });
-
     importInput.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (file) importBackupJson(file);
+      if (e.target.files?.[0]) importBackupJson(e.target.files[0]);
     });
-
     document.getElementById('resetDataBtn').addEventListener('click', () => {
       dataDropdown.classList.remove('open');
       resetAllStudyData();
     });
 
-    // Tìm kiếm & Bộ lọc Lộ trình
+    // Sample grades buttons (Dashboard + Roadmap)
+    document.getElementById('dashFillSampleGradesBtn').addEventListener('click', fillSampleKy1Grades);
+    document.getElementById('fillSampleGradesBtn').addEventListener('click', fillSampleKy1Grades);
+
+    // Roadmap search & filters
     const searchInput = document.getElementById('courseSearchInput');
     const clearSearchBtn = document.getElementById('clearSearchBtn');
-    const typeSelect = document.getElementById('typeFilterSelect');
-    const statusSelect = document.getElementById('statusFilterSelect');
-
     searchInput.addEventListener('input', (e) => {
       searchQuery = e.target.value;
       clearSearchBtn.classList.toggle('hidden', !searchQuery);
       renderRoadmap();
     });
-
     clearSearchBtn.addEventListener('click', () => {
       searchQuery = '';
       syncFilterInputs();
       renderRoadmap();
       searchInput.focus();
     });
-
-    typeSelect.addEventListener('change', (e) => {
+    document.getElementById('typeFilterSelect').addEventListener('change', (e) => {
       typeFilter = e.target.value;
       renderRoadmap();
     });
-
-    statusSelect.addEventListener('change', (e) => {
+    document.getElementById('statusFilterSelect').addEventListener('change', (e) => {
       statusFilter = e.target.value;
       renderRoadmap();
     });
-
     const resetFilters = () => {
       searchQuery = '';
       typeFilter = 'all';
@@ -2766,24 +3678,19 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
       syncFilterInputs();
       renderRoadmap();
     };
-
     document.getElementById('resetFiltersBtn').addEventListener('click', resetFilters);
     document.getElementById('emptyResetFiltersBtn').addEventListener('click', resetFilters);
 
-    // Đánh dấu cả học kỳ Đã qua
     document.getElementById('markSemesterPassedBtn').addEventListener('click', () => {
       if (activeSemesterTab === 'all') return;
       INITIAL_COURSES.forEach((c) => {
-        if (c.hocKy === activeSemesterTab) {
-          appState.statuses[c.id] = 'Đã qua';
-        }
+        if (c.hocKy === activeSemesterTab) appState.statuses[c.id] = 'Đã qua';
       });
       saveState();
       renderAllViews();
       showToast(`Đã đánh dấu toàn bộ học phần ${activeSemesterTab} là "Đã qua"!`, 'success');
     });
 
-    // Chuyển đổi phương án tốt nghiệp Kỳ 8
     document.querySelectorAll('[data-capstone]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const mode = btn.dataset.capstone;
@@ -2800,27 +3707,145 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
       });
     });
 
-    // Modal Cài đặt Gemini API
+    // GPA / CPA Target & What-if events
+    document.querySelectorAll('[data-target-cpa]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-target-cpa]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('targetCpaInput').value = Number(btn.dataset.targetCpa).toFixed(2);
+        renderTargetCpaResult();
+      });
+    });
+    document.getElementById('targetCpaInput').addEventListener('input', () => {
+      document.querySelectorAll('[data-target-cpa]').forEach((b) => b.classList.remove('active'));
+      renderTargetCpaResult();
+    });
+    document.getElementById('targetRemainingCreditsInput').addEventListener('input', () => {
+      targetRemainingOverridden = true;
+      renderTargetCpaResult();
+    });
+
+    document.getElementById('syncStudyingWhatIfBtn').addEventListener('click', () => {
+      syncWhatIfFromStudying(true);
+      renderWhatIfCalculator(computeStats());
+      showToast('Đã đồng bộ lại danh sách các môn Đang học vào bảng giả lập.', 'info');
+    });
+    document.getElementById('addWhatIfRowBtn').addEventListener('click', () => {
+      whatIfRows.push({
+        id: `wi-add-${Date.now()}`,
+        name: `Môn giả lập #${whatIfRows.length + 1}`,
+        credits: 3,
+        score10: 8.5
+      });
+      renderWhatIfCalculator(computeStats());
+    });
+
+    // Timetable events
+    populateScheduleFormSelects();
+    document.getElementById('openAddScheduleBtn').addEventListener('click', () => openScheduleModal());
+    document.getElementById('loadSampleTimetableBtn').addEventListener('click', loadSampleKy1Timetable);
+    document.getElementById('clearTimetableBtn').addEventListener('click', () => {
+      if (appState.timetable.length === 0) return;
+      if (!window.confirm('Bạn có chắc muốn xóa toàn bộ Thời khóa biểu hiện tại?')) return;
+      appState.timetable = [];
+      saveState();
+      renderTimetable();
+      renderAiContextSidebar();
+      showToast('Đã xóa toàn bộ lịch học trong Thời khóa biểu.', 'info');
+    });
+
+    document.getElementById('closeScheduleModalBtn').addEventListener('click', closeScheduleModal);
+    document.getElementById('cancelScheduleModalBtn').addEventListener('click', closeScheduleModal);
+    document.getElementById('scheduleModalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'scheduleModalBackdrop') closeScheduleModal();
+    });
+
+    document.getElementById('scheduleCourseSelect').addEventListener('change', (e) => {
+      const code = e.target.value;
+      if (!code) return;
+      const found = getResolvedCourses().find((c) => c.maHP === code);
+      if (found) {
+        document.getElementById('scheduleCodeInput').value = found.maHP;
+        document.getElementById('scheduleNameInput').value = found.tenHP;
+      }
+    });
+
+    ['scheduleDaySelect', 'scheduleStartSelect', 'scheduleEndSelect'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', updateScheduleConflictPreview);
+    });
+
+    document.querySelectorAll('#scheduleColorPicker .color-swatch').forEach((sw) => {
+      sw.addEventListener('click', () => {
+        selectedScheduleColor = sw.dataset.color;
+        document.querySelectorAll('#scheduleColorPicker .color-swatch').forEach((s) => s.classList.remove('active'));
+        sw.classList.add('active');
+      });
+    });
+
+    document.getElementById('deleteScheduleItemBtn').addEventListener('click', () => {
+      const editId = document.getElementById('scheduleEditId').value;
+      if (editId) {
+        deleteScheduleItem(editId);
+        closeScheduleModal();
+      }
+    });
+
+    document.getElementById('scheduleForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (updateScheduleConflictPreview()) {
+        showToast('Không thể lưu vì lịch học đang bị trùng tiết hoặc sai khung tiết!', 'error');
+        return;
+      }
+
+      const editId = document.getElementById('scheduleEditId').value;
+      const entry = {
+        id: editId || `tt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        maHP: document.getElementById('scheduleCodeInput').value.trim().toUpperCase(),
+        tenHP: document.getElementById('scheduleNameInput').value.trim(),
+        day: Number(document.getElementById('scheduleDaySelect').value),
+        startPeriod: Number(document.getElementById('scheduleStartSelect').value),
+        endPeriod: Number(document.getElementById('scheduleEndSelect').value),
+        room: document.getElementById('scheduleRoomInput').value.trim(),
+        lecturer: document.getElementById('scheduleLecturerInput').value.trim(),
+        color: selectedScheduleColor
+      };
+
+      if (editId) {
+        appState.timetable = appState.timetable.map((item) => (item.id === editId ? entry : item));
+        showToast(`Đã cập nhật lịch học "${entry.tenHP}".`, 'success');
+      } else {
+        appState.timetable.push(entry);
+        showToast(`Đã thêm "${entry.tenHP}" vào ${DAY_LABELS[entry.day]} (Tiết ${entry.startPeriod}–${entry.endPeriod}).`, 'success');
+      }
+
+      saveState();
+      closeScheduleModal();
+      renderTimetable();
+      renderAiContextSidebar();
+    });
+
+    // Gemini API Settings Modal
     document.getElementById('openApiModalBtn').addEventListener('click', openApiModal);
     document.getElementById('aiSettingsShortcutBtn').addEventListener('click', openApiModal);
     document.getElementById('bannerOpenApiBtn').addEventListener('click', openApiModal);
     document.getElementById('closeApiModalBtn').addEventListener('click', closeApiModal);
     document.getElementById('cancelApiModalBtn').addEventListener('click', closeApiModal);
-
     document.getElementById('apiModalBackdrop').addEventListener('click', (e) => {
       if (e.target.id === 'apiModalBackdrop') closeApiModal();
     });
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeApiModal();
+      if (e.key === 'Escape') {
+        closeApiModal();
+        closeScheduleModal();
+      }
     });
 
     document.getElementById('toggleKeyVisibilityBtn').addEventListener('click', () => {
       const input = document.getElementById('geminiApiKeyInput');
-      const isPassword = input.type === 'password';
-      input.type = isPassword ? 'text' : 'password';
-      const btn = document.getElementById('toggleKeyVisibilityBtn');
-      btn.innerHTML = `<i data-lucide="${isPassword ? 'eye-off' : 'eye'}"></i>`;
+      const isPwd = input.type === 'password';
+      input.type = isPwd ? 'text' : 'password';
+      document.getElementById('toggleKeyVisibilityBtn').innerHTML = `<i data-lucide="${isPwd ? 'eye-off' : 'eye'}"></i>`;
       refreshIcons();
     });
 
@@ -2828,18 +3853,17 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
       e.preventDefault();
       const keyVal = document.getElementById('geminiApiKeyInput').value.trim();
       const modelVal = document.getElementById('geminiModelSelect').value;
-
       setApiKey(keyVal);
       setSelectedModel(modelVal);
       updateApiStatusUi();
       closeApiModal();
       refreshIcons();
-
-      if (keyVal) {
-        showToast(`Đã lưu Gemini API Key (mô hình ${modelVal}). Trợ lý AI trực tuyến đã sẵn sàng!`, 'success');
-      } else {
-        showToast('Đã lưu cài đặt — Trợ lý AI đang hoạt động ở Chế độ Demo Offline.', 'info');
-      }
+      showToast(
+        keyVal
+          ? `Đã lưu Gemini API Key (mô hình ${modelVal}). Trợ lý AI trực tuyến đã sẵn sàng!`
+          : 'Đã lưu cài đặt — Trợ lý AI hoạt động ở Chế độ Demo Offline.',
+        keyVal ? 'success' : 'info'
+      );
     });
 
     document.getElementById('deleteApiKeyBtn').addEventListener('click', () => {
@@ -2849,22 +3873,19 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
       showToast('Đã xóa Gemini API Key khỏi trình duyệt. Chuyển sang Chế độ Demo Offline.', 'warning');
     });
 
-    // Trợ lý AI Chat
+    // AI Chat Form & Quick Prompts
     const chatForm = document.getElementById('chatForm');
     const chatInput = document.getElementById('chatInput');
-
     chatForm.addEventListener('submit', (e) => {
       e.preventDefault();
       handleSendChatMessage(chatInput.value);
     });
-
     chatInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         handleSendChatMessage(chatInput.value);
       }
     });
-
     chatInput.addEventListener('input', () => {
       chatInput.style.height = 'auto';
       chatInput.style.height = `${Math.min(chatInput.scrollHeight, 120)}px`;
@@ -2872,11 +3893,8 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
 
     document.querySelectorAll('.quick-prompt-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const promptText = btn.dataset.prompt;
-        if (currentSection !== 'ai-assistant') {
-          switchSection('ai-assistant');
-        }
-        handleSendChatMessage(promptText);
+        if (currentSection !== 'ai-handbook') switchSection('ai-handbook');
+        handleSendChatMessage(btn.dataset.prompt);
       });
     });
 
@@ -2889,6 +3907,7 @@ Hệ thống đã đồng bộ hồ sơ hiện tại của bạn: **${stats.pass
   function bootstrap() {
     initTheme();
     bindEvents();
+    syncWhatIfFromStudying(true);
     renderAllViews();
     initWelcomeMessage();
   }
