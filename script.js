@@ -932,7 +932,47 @@
       capstoneMode: 'thesis',
       activeTrack: '',
       timetable: [], // Array of schedule entries
+      reminders: [], // [{ id, title, dueAt, priority, done, createdAt }]
+      notifications: {
+        readIds: [],
+        dismissedIds: [],
+        unlockedMilestones: [],
+        pushedBrowserIds: [],
+        browserNotifEnabled: false
+      },
       updatedAt: new Date().toISOString()
+    };
+  }
+
+  function sanitizeReminders(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    return rawList
+      .filter((r) => r && typeof r === 'object' && r.title && r.dueAt)
+      .map((r, idx) => ({
+        id: String(r.id || `rem-${Date.now()}-${idx}`),
+        title: String(r.title).trim().slice(0, 120),
+        dueAt: String(r.dueAt),
+        priority: ['high', 'medium', 'low'].includes(r.priority) ? r.priority : 'medium',
+        done: Boolean(r.done),
+        createdAt: r.createdAt || new Date().toISOString()
+      }));
+  }
+
+  function sanitizeNotifications(rawObj) {
+    const base = {
+      readIds: [],
+      dismissedIds: [],
+      unlockedMilestones: [],
+      pushedBrowserIds: [],
+      browserNotifEnabled: false
+    };
+    if (!rawObj || typeof rawObj !== 'object') return base;
+    return {
+      readIds: Array.isArray(rawObj.readIds) ? rawObj.readIds.map(String).slice(-120) : [],
+      dismissedIds: Array.isArray(rawObj.dismissedIds) ? rawObj.dismissedIds.map(String).slice(-120) : [],
+      unlockedMilestones: Array.isArray(rawObj.unlockedMilestones) ? rawObj.unlockedMilestones.map(String) : [],
+      pushedBrowserIds: Array.isArray(rawObj.pushedBrowserIds) ? rawObj.pushedBrowserIds.map(String).slice(-120) : [],
+      browserNotifEnabled: Boolean(rawObj.browserNotifEnabled)
     };
   }
 
@@ -999,6 +1039,8 @@
         merged.activeTrack = parsed.activeTrack;
       }
       merged.timetable = sanitizeTimetable(parsed.timetable);
+      merged.reminders = sanitizeReminders(parsed.reminders);
+      merged.notifications = sanitizeNotifications(parsed.notifications);
       merged.updatedAt = parsed.updatedAt || new Date().toISOString();
       return merged;
     } catch (err) {
@@ -1062,6 +1104,10 @@
   let whatIfRows = [];
   let targetRemainingOverridden = false;
   let selectedScheduleColor = 'blue';
+  let activeNotifTab = 'feed';
+  let activeNotifCategory = 'all';
+  let latestNotifications = [];
+  let notifTickerId = null;
 
   /* ========================================================================
      4. TÍNH TOÁN DỮ LIỆU HỌC TẬP, ĐIỂM SỐ & XUNG ĐỘT TKB
@@ -2035,6 +2081,10 @@
     saveState();
     syncWhatIfFromStudyingIfDefault();
     renderAllViews();
+    const course = INITIAL_COURSES.find((c) => c.id === courseId);
+    if (course) {
+      showToast(`Đã cập nhật ${course.maHP} sang trạng thái "${newStatus}".`, newStatus === 'Đã qua' ? 'success' : 'info');
+    }
   }
 
   function handleCourseGradeChange(courseId, rawValue) {
@@ -2046,6 +2096,7 @@
       appState.scores[courseId] = null;
       saveState();
       renderAllViews();
+      showToast(`Đã xóa điểm môn ${course.maHP}.`, 'info');
       return;
     }
 
@@ -2070,6 +2121,8 @@
         appState.statuses[courseId] = 'Đang học';
       }
       showToast(`${course.maHP}: ${conv.score10.toFixed(1)} → Điểm F (0.0) — Chưa qua môn, cần học lại.`, 'warning');
+    } else {
+      showToast(`Đã lưu điểm ${course.maHP}: ${conv.score10.toFixed(1)} → ${conv.letter} (Hệ 4: ${conv.gpa4.toFixed(1)}).`, 'success');
     }
 
     saveState();
@@ -2663,6 +2716,7 @@
     saveState();
     renderTimetable();
     renderAiContextSidebar();
+    evaluateAndRenderNotifications(false);
     showToast('Đã xóa lịch học khỏi Thời khóa biểu.', 'info');
   }
 
@@ -2671,6 +2725,7 @@
     saveState();
     renderTimetable();
     renderAiContextSidebar();
+    evaluateAndRenderNotifications(true);
     showToast('Đã tạo Thời khóa biểu mẫu Kỳ 1 (6 buổi học, 0 trùng lịch)!', 'success');
   }
 
@@ -2871,6 +2926,14 @@
       .map((c) => `${c.hocKy}|${c.maHP}|${c.tenHP}|${c.loaiHP}|${c.soTC}TC|${c.trangThai}|Diem:${c.diemHe10 !== null ? c.diemHe10.toFixed(1) : 'N/A'}`)
       .join('\n');
 
+    const activeRemindersText =
+      appState.reminders.filter((r) => !r.done).length > 0
+        ? appState.reminders
+            .filter((r) => !r.done)
+            .map((r) => `- ${r.title} (Hạn: ${formatDateTimeVi(r.dueAt)}, Ưu tiên: ${r.priority})`)
+            .join('\n')
+        : 'Không có nhắc nhở deadline cá nhân.';
+
     return `Bạn là Trợ lý Cố vấn Học tập AI chuyên nghiệp hỗ trợ sinh viên ngành Công nghệ thông tin khóa 2026–2030 (K50), Trường Đại học Khoa học – Đại học Huế (HUSC).
 
 QUY TẮC TRẢ LỜI:
@@ -2891,6 +2954,9 @@ HỒ SƠ THỜI GIAN THỰC CỦA SINH VIÊN:
 
 THỜI KHÓA BIỂU HIỆN TẠI (${ttStats.totalSessions} buổi, ${ttStats.totalPeriods} tiết/tuần, ${ttStats.conflicts.length} xung đột):
 ${timetableLines}
+
+NHẮC NHỞ DEADLINE / LỊCH THI CÁ NHÂN:
+${activeRemindersText}
 
 THANG ĐIỂM CHUẨN 8 BẬC:
 >=8.5: A (4.0) | 8.0-8.4: B+ (3.5) | 7.0-7.9: B (3.0) | 6.5-6.9: C+ (2.5) | 5.5-6.4: C (2.0) | 5.0-5.4: D+ (1.5) | 4.0-4.9: D (1.0) | <4.0: F (0.0).
@@ -3387,7 +3453,7 @@ Hồ sơ hiện tại: **${stats.passedCredits}/127 TC đã qua**, **${stats.stu
   function exportBackupJson() {
     const payload = {
       app: 'HUSC-CNTT-K50-Study-Planner',
-      version: 2,
+      version: 3,
       exportedAt: new Date().toISOString(),
       data: {
         statuses: appState.statuses,
@@ -3395,7 +3461,8 @@ Hồ sơ hiện tại: **${stats.passedCredits}/127 TC đã qua**, **${stats.stu
         electives: appState.electives,
         capstoneMode: appState.capstoneMode,
         activeTrack: appState.activeTrack,
-        timetable: appState.timetable
+        timetable: appState.timetable,
+        reminders: appState.reminders
       }
     };
 
@@ -3408,7 +3475,7 @@ Hồ sơ hiện tại: **${stats.passedCredits}/127 TC đã qua**, **${stats.stu
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast('Đã xuất sao lưu lộ trình, điểm số & TKB (.json) thành công!', 'success');
+    showToast('Đã xuất sao lưu lộ trình, điểm số, TKB & nhắc nhở (.json)!', 'success');
   }
 
   function importBackupJson(file) {
@@ -3453,13 +3520,18 @@ Hồ sơ hiện tại: **${stats.passedCredits}/127 TC đã qua**, **${stats.stu
           nextState.activeTrack = source.activeTrack;
         }
         nextState.timetable = sanitizeTimetable(source.timetable);
+        nextState.reminders = sanitizeReminders(source.reminders);
+        nextState.notifications = appState.notifications;
 
         appState = nextState;
         targetRemainingOverridden = false;
         saveState();
         syncWhatIfFromStudying(true);
         renderAllViews();
-        showToast(`Đã khôi phục thành công (${validCount} học phần & ${appState.timetable.length} buổi TKB)!`, 'success');
+        showToast(
+          `Đã khôi phục thành công (${validCount} học phần, ${appState.timetable.length} buổi TKB, ${appState.reminders.length} nhắc nhở)!`,
+          'success'
+        );
       } catch (err) {
         showToast(`Nhập sao lưu thất bại: ${err.message}`, 'error');
       }
@@ -3577,6 +3649,656 @@ Hồ sơ hiện tại: **${stats.passedCredits}/127 TC đã qua**, **${stats.stu
     }, 3400);
   }
 
+  /* ========================================================================
+     12B. HỆ THỐNG THÔNG BÁO THÔNG MINH (SMART ALERTS, DEADLINE, PUSH API)
+     ======================================================================== */
+
+  const NOTIF_CATEGORY_META = {
+    schedule: { label: 'Lịch học', icon: 'calendar-clock' },
+    academic: { label: 'Cảnh báo học vụ', icon: 'shield-alert' },
+    deadline: { label: 'Deadline', icon: 'alarm-clock' },
+    milestone: { label: 'Thành tích', icon: 'trophy' }
+  };
+
+  function parseHHMMToMinutes(hhmm) {
+    if (!hhmm || !hhmm.includes(':')) return 0;
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 60 + m;
+  }
+
+  function formatDateTimeVi(isoStr) {
+    const d = new Date(isoStr);
+    if (Number.isNaN(d.getTime())) return isoStr;
+    return d.toLocaleString('vi-VN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+
+  function formatCountdownVi(dueIso, now = new Date()) {
+    const due = new Date(dueIso);
+    if (Number.isNaN(due.getTime())) return { text: 'Không rõ hạn', state: 'normal', diffMs: Infinity };
+    const diffMs = due.getTime() - now.getTime();
+    const absMins = Math.round(Math.abs(diffMs) / 60000);
+    const days = Math.floor(absMins / 1440);
+    const hours = Math.floor((absMins % 1440) / 60);
+    const mins = absMins % 60;
+
+    const parts = [];
+    if (days > 0) parts.push(`${days} ngày`);
+    if (hours > 0) parts.push(`${hours} giờ`);
+    if (days === 0 && mins > 0) parts.push(`${mins} phút`);
+    const span = parts.length > 0 ? parts.join(' ') : 'dưới 1 phút';
+
+    if (diffMs < 0) {
+      return { text: `Đã quá hạn ${span}`, state: 'overdue', diffMs };
+    }
+    if (diffMs <= 60 * 60 * 1000) {
+      return { text: `Gấp! Còn ${span}`, state: 'urgent', diffMs };
+    }
+    if (diffMs <= 24 * 60 * 60 * 1000) {
+      return { text: `Sắp đến hạn · Còn ${span}`, state: 'urgent', diffMs };
+    }
+    return { text: `Còn ${span}`, state: 'normal', diffMs };
+  }
+
+  function setDefaultReminderDateTime() {
+    const input = document.getElementById('reminderDateInput');
+    if (!input) return;
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    d.setHours(9, 0, 0, 0);
+    const pad = (n) => String(n).padStart(2, '0');
+    input.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function canUseBrowserNotification() {
+    return typeof window !== 'undefined' && 'Notification' in window;
+  }
+
+  function syncBrowserNotifUi() {
+    const toggle = document.getElementById('browserNotifToggle');
+    const statusEl = document.getElementById('browserNotifStatus');
+    const testBtn = document.getElementById('testBrowserNotifBtn');
+    if (!toggle || !statusEl || !testBtn) return;
+
+    if (!canUseBrowserNotification()) {
+      toggle.checked = false;
+      toggle.disabled = true;
+      statusEl.textContent = 'Trình duyệt không hỗ trợ Web Notification API';
+      testBtn.classList.add('hidden');
+      return;
+    }
+
+    const perm = window.Notification.permission;
+    const enabled = appState.notifications.browserNotifEnabled && perm === 'granted';
+    toggle.disabled = false;
+    toggle.checked = enabled;
+
+    if (perm === 'denied') {
+      statusEl.textContent = 'Trình duyệt đang chặn quyền — Hãy mở lại trong Cài đặt trang';
+      testBtn.classList.add('hidden');
+    } else if (enabled) {
+      statusEl.textContent = 'Đang bật — Tự gửi thông báo khi sắp vào lớp / đến hạn';
+      testBtn.classList.remove('hidden');
+    } else {
+      statusEl.textContent = 'Đang tắt — Gạt bật để nhận nhắc lịch ra màn hình máy tính';
+      testBtn.classList.add('hidden');
+    }
+  }
+
+  function sendBrowserNotification(title, body, tag = '') {
+    if (!canUseBrowserNotification()) return false;
+    if (!appState.notifications.browserNotifEnabled || window.Notification.permission !== 'granted') return false;
+    try {
+      new window.Notification(title, { body, tag: tag || undefined });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function handleBrowserNotifToggle(checked) {
+    if (!canUseBrowserNotification()) {
+      showToast('Trình duyệt của bạn không hỗ trợ Web Notification API.', 'warning');
+      syncBrowserNotifUi();
+      return;
+    }
+
+    if (!checked) {
+      appState.notifications.browserNotifEnabled = false;
+      saveState();
+      syncBrowserNotifUi();
+      showToast('Đã tắt thông báo đẩy trình duyệt.', 'info');
+      return;
+    }
+
+    let perm = window.Notification.permission;
+    if (perm === 'default') {
+      try {
+        perm = await window.Notification.requestPermission();
+      } catch {
+        perm = 'denied';
+      }
+    }
+
+    if (perm === 'granted') {
+      appState.notifications.browserNotifEnabled = true;
+      saveState();
+      syncBrowserNotifUi();
+      sendBrowserNotification(
+        'HUSC IT K50 — Đã bật thông báo trình duyệt!',
+        'Bạn sẽ nhận nhắc trước giờ vào lớp 15–30 phút và cảnh báo khi Deadline sắp đến hạn.',
+        'husc-welcome-notif'
+      );
+      showToast('Đã bật thông báo trình duyệt thành công!', 'success');
+    } else {
+      appState.notifications.browserNotifEnabled = false;
+      saveState();
+      syncBrowserNotifUi();
+      showToast('Trình duyệt chưa cấp quyền thông báo. Vui lòng cho phép trong thanh địa chỉ.', 'warning');
+    }
+  }
+
+  function pushBrowserOnce(pushKey, title, body, alsoToast = false, toastType = 'info') {
+    if (!appState.notifications.pushedBrowserIds.includes(pushKey)) {
+      appState.notifications.pushedBrowserIds.push(pushKey);
+      if (appState.notifications.pushedBrowserIds.length > 120) {
+        appState.notifications.pushedBrowserIds = appState.notifications.pushedBrowserIds.slice(-100);
+      }
+      saveState();
+      sendBrowserNotification(title, body, pushKey);
+      if (alsoToast) {
+        showToast(`${title} — ${body}`, toastType);
+      }
+    }
+  }
+
+  function generateSmartNotifications(allowSideEffects = false) {
+    const courses = getResolvedCourses();
+    const stats = computeStats(courses);
+    const ttStats = computeTimetableStats();
+    const now = new Date();
+    const todayKey = now.toISOString().slice(0, 10);
+    const jsDay = now.getDay(); // 0=CN, 1=T2..6=T7
+    const todayTkbDay = jsDay === 0 ? 8 : jsDay + 1;
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+
+    const items = [];
+
+    // 1. NHẮC LỊCH HỌC TỪ THỜI KHÓA BIỂU (Hôm nay + Trước giờ vào lớp 15–30 phút)
+    if (ttStats.conflicts.length > 0) {
+      items.push({
+        id: `sched-conflict-${ttStats.conflicts.length}`,
+        category: 'schedule',
+        priority: 100,
+        title: `Phát hiện ${ttStats.conflicts.length} cặp lịch học trùng tiết`,
+        desc: 'Hãy kiểm tra lại Thời khóa biểu để điều chỉnh các môn trùng khung tiết.',
+        timeText: 'Cần xử lý ngay',
+        targetSection: 'timetable'
+      });
+    }
+
+    const todayClasses = appState.timetable
+      .filter((ev) => ev.day === todayTkbDay)
+      .sort((a, b) => a.startPeriod - b.startPeriod);
+
+    todayClasses.forEach((ev) => {
+      const startTimeStr = PERIOD_TIMES[ev.startPeriod]?.start || '07:00';
+      const endTimeStr = PERIOD_TIMES[ev.endPeriod]?.end || '09:40';
+      const startMins = parseHHMMToMinutes(startTimeStr);
+      const endMins = parseHHMMToMinutes(endTimeStr);
+      const minsUntilStart = startMins - nowMins;
+      const minsUntilEnd = endMins - nowMins;
+
+      if (minsUntilStart > 0 && minsUntilStart <= 30) {
+        const urgentId = `sched-soon-${todayKey}-${ev.id}`;
+        const title = `Sắp vào lớp sau ${minsUntilStart} phút: ${ev.maHP || ev.tenHP}`;
+        const desc = `${ev.tenHP} · Tiết ${ev.startPeriod}–${ev.endPeriod} (${startTimeStr}) tại phòng ${ev.room || 'Chưa rõ'}.`;
+        items.push({
+          id: urgentId,
+          category: 'schedule',
+          priority: 98,
+          title,
+          desc,
+          timeText: `Bắt đầu lúc ${startTimeStr}`,
+          targetSection: 'timetable'
+        });
+        if (allowSideEffects) {
+          pushBrowserOnce(`push-${urgentId}`, title, desc, true, 'info');
+        }
+      } else if (minsUntilStart <= 0 && minsUntilEnd > 0) {
+        items.push({
+          id: `sched-now-${todayKey}-${ev.id}`,
+          category: 'schedule',
+          priority: 92,
+          title: `Đang trong giờ học: ${ev.maHP || ev.tenHP}`,
+          desc: `Phòng ${ev.room || 'Chưa rõ'} · Tiết ${ev.startPeriod}–${ev.endPeriod} (còn ${minsUntilEnd} phút kết thúc).`,
+          timeText: `${startTimeStr}–${endTimeStr}`,
+          targetSection: 'timetable'
+        });
+      }
+    });
+
+    if (todayClasses.length > 0) {
+      const listSummary = todayClasses
+        .map((ev) => `${ev.maHP || ev.tenHP} (T${ev.startPeriod}–${ev.endPeriod}${ev.room ? ', ' + ev.room : ''})`)
+        .join(' · ');
+      items.push({
+        id: `sched-today-${todayKey}-${todayClasses.length}`,
+        category: 'schedule',
+        priority: 75,
+        title: `Lịch học hôm nay (${DAY_LABELS[todayTkbDay]}): ${todayClasses.length} buổi`,
+        desc: listSummary,
+        timeText: 'Hôm nay',
+        targetSection: 'timetable'
+      });
+    } else if (appState.timetable.length > 0) {
+      const tomorrowDay = todayTkbDay === 8 ? 2 : todayTkbDay + 1;
+      const tomorrowClasses = appState.timetable
+        .filter((ev) => ev.day === tomorrowDay)
+        .sort((a, b) => a.startPeriod - b.startPeriod);
+      if (tomorrowClasses.length > 0) {
+        const nextList = tomorrowClasses
+          .map((ev) => `${ev.maHP || ev.tenHP} (Tiết ${ev.startPeriod}–${ev.endPeriod})`)
+          .join(', ');
+        items.push({
+          id: `sched-tomorrow-${todayKey}-${tomorrowClasses.length}`,
+          category: 'schedule',
+          priority: 52,
+          title: `Lịch ngày mai (${DAY_LABELS[tomorrowDay]}): ${tomorrowClasses.length} buổi`,
+          desc: `Hôm nay bạn trống lịch. Ngày mai học: ${nextList}.`,
+          timeText: 'Ngày mai',
+          targetSection: 'timetable'
+        });
+      }
+    }
+
+    // 2. CẢNH BÁO HỌC VỤ TỰ ĐỘNG (CPA < 2.0, Điểm F < 4.0, 4 Môn tiên quyết)
+    if (stats.cpa4 !== null && stats.cpa4 < 2.0) {
+      const cpaAlertId = `acad-cpa-low-${stats.cpa4.toFixed(2)}`;
+      items.push({
+        id: cpaAlertId,
+        category: 'academic',
+        priority: 96,
+        title: `Cảnh báo học vụ: CPA hiện ở mức ${stats.cpa4.toFixed(2)} / 4.0 (< 2.00)`,
+        desc: 'CPA dưới 2.00 có nguy cơ bị giới hạn tín chỉ đăng ký (tối đa 14 TC/kỳ). Hãy mở công cụ GPA/CPA để lập kế hoạch cải thiện.',
+        timeText: 'Mức cảnh báo cao',
+        targetSection: 'gpa'
+      });
+      if (allowSideEffects) {
+        pushBrowserOnce(
+          `push-${cpaAlertId}`,
+          'Cảnh báo học vụ HUSC',
+          `CPA tích lũy của bạn đang là ${stats.cpa4.toFixed(2)} (< 2.00). Hãy kiểm tra mục GPA/CPA!`,
+          false
+        );
+      }
+    }
+
+    if (stats.failedCourses.length > 0) {
+      const failCodes = stats.failedCourses.map((c) => c.maHP).join(', ');
+      items.push({
+        id: `acad-failed-${failCodes}`,
+        category: 'academic',
+        priority: 95,
+        title: `Có ${stats.failedCourses.length} học phần điểm F (< 4.0) cần học lại`,
+        desc: `Danh sách: ${failCodes}. Hãy ưu tiên đăng ký học lại sớm để không ảnh hưởng tiến độ tốt nghiệp.`,
+        timeText: 'Cần đăng ký học lại',
+        targetSection: 'roadmap'
+      });
+    }
+
+    if (stats.unpassedPrereqs.length > 0) {
+      const prereqCodes = stats.unpassedPrereqs.map((c) => c.maHP).join(', ');
+      items.push({
+        id: `acad-prereq-${prereqCodes}`,
+        category: 'academic',
+        priority: 72,
+        title: `Còn ${stats.unpassedPrereqs.length}/4 môn tiên quyết cốt lõi chưa qua`,
+        desc: `Các môn mở khóa đồ án Năm 3–4 cần ưu tiên: ${prereqCodes}. Tuyệt đối không để nợ môn!`,
+        timeText: 'Nguyên tắc vàng #1',
+        targetSection: 'roadmap'
+      });
+    }
+
+    // 3. DEADLINE / NHẮC NHỞ CÁ NHÂN (Đếm ngược & đẩy thông báo khi gần đến hạn)
+    const activeReminders = appState.reminders
+      .filter((r) => !r.done)
+      .slice()
+      .sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime());
+
+    activeReminders.forEach((r) => {
+      const cd = formatCountdownVi(r.dueAt, now);
+      const prioLabel = r.priority === 'high' ? 'Ưu tiên Cao' : r.priority === 'medium' ? 'Trung bình' : 'Thấp';
+      const basePrio = cd.state === 'overdue' || cd.state === 'urgent' ? 94 : r.priority === 'high' ? 84 : 68;
+      items.push({
+        id: `rem-${r.id}`,
+        reminderId: r.id,
+        category: 'deadline',
+        priority: basePrio,
+        title: r.title,
+        desc: `${prioLabel} · Hạn: ${formatDateTimeVi(r.dueAt)}`,
+        timeText: cd.text,
+        isUrgentTime: cd.state === 'urgent' || cd.state === 'overdue',
+        targetTab: 'reminders'
+      });
+
+      if (allowSideEffects && cd.diffMs > 0) {
+        if (cd.diffMs <= 30 * 60 * 1000) {
+          pushBrowserOnce(`push-rem-30m-${r.id}`, `Deadline gấp: ${r.title}`, `${cd.text} (${formatDateTimeVi(r.dueAt)})`, true, 'warning');
+        } else if (cd.diffMs <= 24 * 60 * 60 * 1000) {
+          pushBrowserOnce(`push-rem-24h-${r.id}`, `Sắp đến hạn: ${r.title}`, `${cd.text} (${formatDateTimeVi(r.dueAt)})`, false);
+        }
+      }
+    });
+
+    // 4. THÔNG BÁO CỘT MỐC THÀNH TÍCH (50%, 80%, 127 TC & 4/4 Tiên quyết)
+    const milestoneChecks = [
+      {
+        id: 'ms-127',
+        reached: stats.passedCredits >= GRADUATION_TARGET,
+        title: 'Chúc mừng! Đủ điều kiện xét tốt nghiệp (127+ TC)',
+        desc: `Bạn đã tích lũy ${stats.passedCredits} / ${GRADUATION_TARGET} tín chỉ (${stats.progressPercent.toFixed(1)}%), vượt mốc tốt nghiệp tối thiểu!`,
+        priority: 90
+      },
+      {
+        id: 'ms-80',
+        reached: stats.progressPercent >= 80,
+        title: 'Cột mốc 80% — Sắp chạm đích tốt nghiệp!',
+        desc: `Bạn đã hoàn thành ${stats.passedCredits} / ${GRADUATION_TARGET} TC (${stats.progressPercent.toFixed(1)}%). Chỉ còn ${stats.remainingCredits} TC nữa!`,
+        priority: 82
+      },
+      {
+        id: 'ms-50',
+        reached: stats.progressPercent >= 50,
+        title: 'Cột mốc 50% — Đã đi được nửa chặng đường!',
+        desc: `Tuyệt vời! Bạn đã tích lũy ${stats.passedCredits} / ${GRADUATION_TARGET} TC (${stats.progressPercent.toFixed(1)}%).`,
+        priority: 76
+      },
+      {
+        id: 'ms-prereq-all',
+        reached: stats.unpassedPrereqs.length === 0,
+        title: 'Hoàn thành 4/4 môn tiên quyết cốt lõi!',
+        desc: 'Bạn đã qua toàn bộ TIN2015, TIN3084, TIN3183, TIN3044 — mở khóa an toàn đồ án Năm 3–4.',
+        priority: 80
+      }
+    ];
+
+    let unlockedChanged = false;
+    milestoneChecks.forEach((m) => {
+      if (!m.reached) return;
+      items.push({
+        id: m.id,
+        category: 'milestone',
+        priority: m.priority,
+        title: m.title,
+        desc: m.desc,
+        timeText: 'Cột mốc đạt được',
+        targetSection: 'dashboard'
+      });
+
+      if (!appState.notifications.unlockedMilestones.includes(m.id)) {
+        appState.notifications.unlockedMilestones.push(m.id);
+        unlockedChanged = true;
+        if (allowSideEffects) {
+          showToast(`🏆 ${m.title}`, 'success');
+          sendBrowserNotification(`🏆 ${m.title}`, m.desc, m.id);
+        }
+      }
+    });
+
+    if (unlockedChanged) {
+      saveState();
+    }
+
+    // Lọc các thông báo đã bị người dùng xóa (dismissed) và sắp xếp theo độ ưu tiên
+    const dismissedSet = new Set(appState.notifications.dismissedIds);
+    return items.filter((n) => !dismissedSet.has(n.id)).sort((a, b) => b.priority - a.priority);
+  }
+
+  function evaluateAndRenderNotifications(allowSideEffects = false) {
+    latestNotifications = generateSmartNotifications(allowSideEffects);
+    renderNotificationCenter();
+  }
+
+  function renderNotificationCenter() {
+    const readSet = new Set(appState.notifications.readIds);
+    const unreadCount = latestNotifications.filter((n) => !readSet.has(n.id)).length;
+
+    // Cập nhật Badge đỏ trên Header
+    const badgeEl = document.getElementById('notifUnreadBadge');
+    const headerCountEl = document.getElementById('notifHeaderCount');
+    if (badgeEl) {
+      badgeEl.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
+      badgeEl.classList.toggle('hidden', unreadCount === 0);
+    }
+    if (headerCountEl) {
+      headerCountEl.textContent = `${unreadCount} mới`;
+      headerCountEl.classList.toggle('zero', unreadCount === 0);
+    }
+
+    const activeRemCount = appState.reminders.filter((r) => !r.done).length;
+    const remTabCountEl = document.getElementById('reminderTabCount');
+    if (remTabCountEl) remTabCountEl.textContent = String(activeRemCount);
+
+    renderNotificationFeed(readSet);
+    renderPersonalReminders();
+    syncBrowserNotifUi();
+    refreshIcons();
+  }
+
+  function renderNotificationFeed(readSet) {
+    const listEl = document.getElementById('notifFeedList');
+    if (!listEl) return;
+
+    const filtered =
+      activeNotifCategory === 'all'
+        ? latestNotifications
+        : latestNotifications.filter((n) => n.category === activeNotifCategory);
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = `
+        <div class="notif-empty">
+          <i data-lucide="bell-off"></i>
+          <p>Không có thông báo nào trong mục này.</p>
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = filtered
+      .map((n) => {
+        const meta = NOTIF_CATEGORY_META[n.category] || NOTIF_CATEGORY_META.schedule;
+        const isUnread = !readSet.has(n.id);
+        return `
+          <div class="notif-item ${isUnread ? 'unread' : ''}" data-notif-id="${escapeHtml(n.id)}">
+            <span class="notif-cat-icon notif-cat-${n.category}">
+              <i data-lucide="${meta.icon}"></i>
+            </span>
+            <div class="notif-item-body">
+              <div class="notif-item-top">
+                <span class="notif-cat-tag ${n.category}">${meta.label}</span>
+                ${isUnread ? '<span class="notif-unread-dot" title="Chưa đọc"></span>' : ''}
+              </div>
+              <div class="notif-item-title">${escapeHtml(n.title)}</div>
+              <div class="notif-item-desc">${escapeHtml(n.desc)}</div>
+              <div class="notif-item-time" ${n.isUrgentTime ? 'style="color:var(--danger);font-weight:700;"' : ''}>${escapeHtml(n.timeText)}</div>
+            </div>
+            <button type="button" class="notif-dismiss-btn js-notif-dismiss" data-dismiss-id="${escapeHtml(n.id)}" data-rem-id="${escapeHtml(n.reminderId || '')}" title="Xóa thông báo này" aria-label="Xóa thông báo">
+              <i data-lucide="x"></i>
+            </button>
+          </div>
+        `;
+      })
+      .join('');
+
+    listEl.querySelectorAll('.notif-item').forEach((row) => {
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('.js-notif-dismiss')) return;
+        const id = row.dataset.notifId;
+        const notifObj = latestNotifications.find((x) => x.id === id);
+        markNotificationRead(id);
+        if (notifObj?.targetSection) {
+          closeNotifDropdown();
+          switchSection(notifObj.targetSection);
+        } else if (notifObj?.targetTab === 'reminders') {
+          switchNotifTab('reminders');
+        }
+      });
+    });
+
+    listEl.querySelectorAll('.js-notif-dismiss').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const id = btn.dataset.dismissId;
+        const remId = btn.dataset.remId;
+        if (remId) {
+          deletePersonalReminder(remId);
+        } else {
+          dismissNotification(id);
+        }
+      });
+    });
+  }
+
+  function renderPersonalReminders() {
+    const listEl = document.getElementById('personalReminderList');
+    if (!listEl) return;
+
+    if (appState.reminders.length === 0) {
+      listEl.innerHTML = `
+        <div class="notif-empty">
+          <i data-lucide="calendar-check-2"></i>
+          <p>Chưa có nhắc nhở cá nhân nào. Tạo nhanh hạn đăng ký tín chỉ hoặc lịch thi ở trên!</p>
+        </div>
+      `;
+      return;
+    }
+
+    const now = new Date();
+    const sorted = appState.reminders
+      .slice()
+      .sort((a, b) => Number(a.done) - Number(b.done) || new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime());
+
+    const prioMap = {
+      high: { label: 'Cao', cls: 'prio-high' },
+      medium: { label: 'Trung bình', cls: 'prio-medium' },
+      low: { label: 'Thấp', cls: 'prio-low' }
+    };
+
+    listEl.innerHTML = sorted
+      .map((r) => {
+        const p = prioMap[r.priority] || prioMap.medium;
+        const cd = formatCountdownVi(r.dueAt, now);
+        const cdCls = r.done ? '' : cd.state === 'overdue' ? 'overdue' : cd.state === 'urgent' ? 'urgent' : '';
+        return `
+          <div class="reminder-item ${r.done ? 'done' : ''}">
+            <button type="button" class="reminder-check-btn js-rem-toggle" data-id="${escapeHtml(r.id)}" title="${r.done ? 'Bỏ hoàn thành' : 'Đánh dấu hoàn thành'}" aria-label="Hoàn thành nhắc nhở">
+              <i data-lucide="check"></i>
+            </button>
+            <div class="reminder-info">
+              <div class="reminder-title">${escapeHtml(r.title)}</div>
+              <div class="reminder-meta">
+                <span class="prio-pill ${p.cls}">${p.label}</span>
+                <span>${formatDateTimeVi(r.dueAt)}</span>
+                <span class="countdown-badge ${cdCls}">${r.done ? 'Đã xong' : cd.text}</span>
+              </div>
+            </div>
+            <button type="button" class="notif-dismiss-btn js-rem-del" data-id="${escapeHtml(r.id)}" title="Xóa nhắc nhở" aria-label="Xóa nhắc nhở">
+              <i data-lucide="trash-2"></i>
+            </button>
+          </div>
+        `;
+      })
+      .join('');
+
+    listEl.querySelectorAll('.js-rem-toggle').forEach((btn) => {
+      btn.addEventListener('click', () => toggleReminderDone(btn.dataset.id));
+    });
+    listEl.querySelectorAll('.js-rem-del').forEach((btn) => {
+      btn.addEventListener('click', () => deletePersonalReminder(btn.dataset.id));
+    });
+  }
+
+  function markNotificationRead(id) {
+    if (!appState.notifications.readIds.includes(id)) {
+      appState.notifications.readIds.push(id);
+      saveState();
+      renderNotificationCenter();
+    }
+  }
+
+  function markAllNotificationsRead() {
+    latestNotifications.forEach((n) => {
+      if (!appState.notifications.readIds.includes(n.id)) {
+        appState.notifications.readIds.push(n.id);
+      }
+    });
+    saveState();
+    renderNotificationCenter();
+    showToast('Đã đánh dấu tất cả thông báo là đã đọc.', 'info');
+  }
+
+  function dismissNotification(id) {
+    if (!appState.notifications.dismissedIds.includes(id)) {
+      appState.notifications.dismissedIds.push(id);
+      saveState();
+    }
+    evaluateAndRenderNotifications(false);
+    showToast('Đã xóa thông báo.', 'info');
+  }
+
+  function addPersonalReminder(title, dueAt, priority) {
+    const newRem = {
+      id: `rem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      title: title.trim(),
+      dueAt,
+      priority: ['high', 'medium', 'low'].includes(priority) ? priority : 'medium',
+      done: false,
+      createdAt: new Date().toISOString()
+    };
+    appState.reminders.push(newRem);
+    saveState();
+    evaluateAndRenderNotifications(true);
+    showToast(`Đã tạo nhắc nhở "${newRem.title}"!`, 'success');
+  }
+
+  function toggleReminderDone(id) {
+    appState.reminders = appState.reminders.map((r) => (r.id === id ? { ...r, done: !r.done } : r));
+    saveState();
+    evaluateAndRenderNotifications(false);
+  }
+
+  function deletePersonalReminder(id) {
+    appState.reminders = appState.reminders.filter((r) => r.id !== id);
+    saveState();
+    evaluateAndRenderNotifications(false);
+    showToast('Đã xóa nhắc nhở cá nhân.', 'info');
+  }
+
+  function switchNotifTab(tabName) {
+    activeNotifTab = tabName;
+    document.querySelectorAll('[data-notif-tab]').forEach((btn) => {
+      const isAct = btn.dataset.notifTab === tabName;
+      btn.classList.toggle('active', isAct);
+      btn.setAttribute('aria-selected', String(isAct));
+    });
+    document.getElementById('notifPanelFeed').classList.toggle('active', tabName === 'feed');
+    document.getElementById('notifPanelReminders').classList.toggle('active', tabName === 'reminders');
+    refreshIcons();
+  }
+
+  function closeNotifDropdown() {
+    const dd = document.getElementById('notifDropdown');
+    const btn = document.getElementById('notifBellBtn');
+    if (dd) dd.classList.remove('open');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
+
   function renderAllViews() {
     renderDashboard();
     renderRoadmap();
@@ -3585,6 +4307,7 @@ Hồ sơ hiện tại: **${stats.passedCredits}/127 TC đã qua**, **${stats.stu
     renderHandbook();
     renderAiContextSidebar();
     updateApiStatusUi();
+    evaluateAndRenderNotifications(true);
     refreshIcons();
   }
 
@@ -3618,14 +4341,72 @@ Hồ sơ hiện tại: **${stats.passedCredits}/127 TC đã qua**, **${stats.stu
 
     dataMenuBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      closeNotifDropdown();
       const open = dataDropdown.classList.toggle('open');
       dataMenuBtn.setAttribute('aria-expanded', String(open));
     });
+    // Notification Center events
+    const notifBellBtn = document.getElementById('notifBellBtn');
+    const notifDropdown = document.getElementById('notifDropdown');
+
+    notifBellBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dataDropdown.classList.remove('open');
+      dataMenuBtn.setAttribute('aria-expanded', 'false');
+      const isOpen = notifDropdown.classList.toggle('open');
+      notifBellBtn.setAttribute('aria-expanded', String(isOpen));
+      if (isOpen) {
+        evaluateAndRenderNotifications(false);
+      }
+    });
+
     document.addEventListener('click', (e) => {
       if (!dataDropdown.contains(e.target) && e.target !== dataMenuBtn) {
         dataDropdown.classList.remove('open');
         dataMenuBtn.setAttribute('aria-expanded', 'false');
       }
+      if (!notifDropdown.contains(e.target) && !notifBellBtn.contains(e.target)) {
+        closeNotifDropdown();
+      }
+    });
+
+    document.getElementById('markAllReadBtn').addEventListener('click', markAllNotificationsRead);
+
+    document.querySelectorAll('[data-notif-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => switchNotifTab(btn.dataset.notifTab));
+    });
+
+    document.querySelectorAll('[data-notif-cat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeNotifCategory = btn.dataset.notifCat;
+        document.querySelectorAll('[data-notif-cat]').forEach((b) => b.classList.toggle('active', b === btn));
+        renderNotificationCenter();
+      });
+    });
+
+    setDefaultReminderDateTime();
+    document.getElementById('reminderForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const titleInput = document.getElementById('reminderTitleInput');
+      const dateInput = document.getElementById('reminderDateInput');
+      const prioSelect = document.getElementById('reminderPrioritySelect');
+      if (!titleInput.value.trim() || !dateInput.value) return;
+      addPersonalReminder(titleInput.value, dateInput.value, prioSelect.value);
+      titleInput.value = '';
+      setDefaultReminderDateTime();
+    });
+
+    document.getElementById('browserNotifToggle').addEventListener('change', (e) => {
+      handleBrowserNotifToggle(e.target.checked);
+    });
+
+    document.getElementById('testBrowserNotifBtn').addEventListener('click', () => {
+      const ok = sendBrowserNotification(
+        'HUSC IT K50 — Thông báo thử nghiệm',
+        'Hệ thống thông báo đẩy trình duyệt đang hoạt động ổn định!',
+        `test-${Date.now()}`
+      );
+      if (ok) showToast('Đã gửi thông báo thử ra trình duyệt!', 'success');
     });
     document.getElementById('exportJsonBtn').addEventListener('click', () => {
       dataDropdown.classList.remove('open');
@@ -3822,6 +4603,7 @@ Hồ sơ hiện tại: **${stats.passedCredits}/127 TC đã qua**, **${stats.stu
       closeScheduleModal();
       renderTimetable();
       renderAiContextSidebar();
+      evaluateAndRenderNotifications(true);
     });
 
     // Gemini API Settings Modal
@@ -3838,6 +4620,7 @@ Hồ sơ hiện tại: **${stats.passedCredits}/127 TC đã qua**, **${stats.stu
       if (e.key === 'Escape') {
         closeApiModal();
         closeScheduleModal();
+        closeNotifDropdown();
       }
     });
 
@@ -3910,6 +4693,12 @@ Hồ sơ hiện tại: **${stats.passedCredits}/127 TC đã qua**, **${stats.stu
     syncWhatIfFromStudying(true);
     renderAllViews();
     initWelcomeMessage();
+
+    // Kiểm tra nhắc lịch học trước 15-30 phút & đếm ngược Deadline mỗi 60 giây
+    if (notifTickerId) clearInterval(notifTickerId);
+    notifTickerId = setInterval(() => {
+      evaluateAndRenderNotifications(true);
+    }, 60000);
   }
 
   if (document.readyState === 'loading') {

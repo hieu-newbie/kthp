@@ -20,8 +20,13 @@
 5. **Trợ lý AI (Gemini API) & Cẩm nang Quy chế**
    - Đồng bộ toàn bộ ngữ cảnh thực tế (tín chỉ, CPA, môn điểm thấp, môn tiên quyết và Thời khóa biểu) gửi kèm `systemInstruction` tới Google Gemini API (tự động chuyển mô hình dự phòng khi máy chủ quá tải `503`), kèm **Chế độ Demo Offline** khi chưa nhập API Key.
    - Cẩm nang 3 định hướng chuyên ngành (*Web / Phần mềm*, *AI / Khoa học Dữ liệu*, *Mạng / An toàn thông tin*) có nút áp dụng 1 chạm, 3 nguyên tắc vàng ra trường đúng hạn/sớm 3.5 năm và bảng quy chế tín chỉ HUSC.
-6. **Lưu trữ & Giao diện**
-   - Tự động lưu toàn bộ dữ liệu học tập và khóa API vào `localStorage`; hỗ trợ xuất/nhập sao lưu `.json`, khôi phục mặc định và chuyển đổi **Dark Mode / Light Mode**.
+6. **Hệ thống Thông báo Thông minh (Notification System)**
+   - **Trung tâm Thông báo** trên Header với biểu tượng quả chuông, huy hiệu đỏ đếm số tin chưa đọc, phân loại màu/icon (*Lịch học*, *Cảnh báo học vụ*, *Deadline*, *Thành tích*), đánh dấu tất cả đã đọc và xóa từng tin.
+   - **Smart Alerts tự động:** Đọc ngày/giờ thiết bị nhắc lịch học hôm nay và cảnh báo trước giờ vào lớp 15–30 phút; cảnh báo CPA `< 2.0`, môn điểm `F` (`< 4.0`), 4 môn tiên quyết; chúc mừng các cột mốc **50%**, **80%**, **127 TC**.
+   - **Nhắc nhở cá nhân:** Tự tạo Deadline / Lịch thi kèm mức độ ưu tiên và bộ đếm ngược thời gian thực lưu trong `localStorage`.
+   - **Toast Popup & Web Notification API:** Thông báo trượt góc dưới phải cho mọi thao tác và nút gạt **Bật thông báo trình duyệt** (`Notification.requestPermission()`).
+7. **Lưu trữ & Giao diện**
+   - Tự động lưu toàn bộ dữ liệu học tập, nhắc nhở và khóa API vào `localStorage`; hỗ trợ xuất/nhập sao lưu `.json`, khôi phục mặc định và chuyển đổi **Dark Mode / Light Mode**.
 
 ## Hướng dẫn mở chạy
 

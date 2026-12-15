@@ -76,6 +76,95 @@
           <span class="btn-label">Cài đặt Gemini API</span>
         </button>
 
+        <!-- Notification Center (Bell + Unread Badge + Dropdown) -->
+        <div class="notif-menu-wrap">
+          <button type="button" class="btn btn-icon btn-bell" id="notifBellBtn" aria-haspopup="true" aria-expanded="false" aria-label="Trung tâm thông báo" title="Trung tâm thông báo">
+            <i data-lucide="bell"></i>
+            <span class="notif-badge hidden" id="notifUnreadBadge">0</span>
+          </button>
+
+          <div class="notif-dropdown" id="notifDropdown" role="dialog" aria-label="Trung tâm thông báo">
+            <div class="notif-drop-header">
+              <div class="notif-drop-title">
+                <h3>Trung tâm thông báo</h3>
+                <span class="notif-count-pill" id="notifHeaderCount">0 mới</span>
+              </div>
+              <button type="button" class="notif-text-btn" id="markAllReadBtn" title="Đánh dấu toàn bộ thông báo là đã đọc">
+                <i data-lucide="check-check"></i>
+                <span>Đánh dấu tất cả đã đọc</span>
+              </button>
+            </div>
+
+            <!-- 2 Sub-tabs inside Notification Dropdown -->
+            <div class="notif-tabs" role="tablist">
+              <button type="button" class="notif-tab active" data-notif-tab="feed" role="tab" aria-selected="true">
+                <i data-lucide="inbox"></i>
+                <span>Thông báo</span>
+              </button>
+              <button type="button" class="notif-tab" data-notif-tab="reminders" role="tab" aria-selected="false">
+                <i data-lucide="alarm-clock-plus"></i>
+                <span>Nhắc nhở (<span id="reminderTabCount">0</span>)</span>
+              </button>
+            </div>
+
+            <!-- TAB 1: Smart Alerts + Deadlines Feed -->
+            <div class="notif-panel active" id="notifPanelFeed">
+              <div class="notif-filter-row" id="notifCategoryFilters">
+                <button type="button" class="notif-filter-pill active" data-notif-cat="all">Tất cả</button>
+                <button type="button" class="notif-filter-pill" data-notif-cat="schedule">Lịch học</button>
+                <button type="button" class="notif-filter-pill" data-notif-cat="academic">Học vụ</button>
+                <button type="button" class="notif-filter-pill" data-notif-cat="deadline">Deadline</button>
+                <button type="button" class="notif-filter-pill" data-notif-cat="milestone">Thành tích</button>
+              </div>
+              <div class="notif-list" id="notifFeedList">
+                <!-- Populated dynamically by JS -->
+              </div>
+            </div>
+
+            <!-- TAB 2: Personal Deadline / Exam Reminders -->
+            <div class="notif-panel" id="notifPanelReminders">
+              <form class="reminder-form" id="reminderForm">
+                <div class="reminder-form-row">
+                  <input type="text" id="reminderTitleInput" placeholder="VD: Hạn ĐK tín chỉ, Thi cuối kỳ Mạng máy tính..." maxlength="100" required />
+                </div>
+                <div class="reminder-form-grid">
+                  <input type="datetime-local" id="reminderDateInput" aria-label="Ngày và giờ hạn chót" required />
+                  <select id="reminderPrioritySelect" aria-label="Mức độ ưu tiên">
+                    <option value="high">Ưu tiên: Cao</option>
+                    <option value="medium" selected>Ưu tiên: Trung bình</option>
+                    <option value="low">Ưu tiên: Thấp</option>
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm full-width">
+                  <i data-lucide="plus"></i>
+                  <span>Thêm nhắc nhở cá nhân</span>
+                </button>
+              </form>
+              <div class="reminder-list" id="personalReminderList">
+                <!-- Populated dynamically by JS -->
+              </div>
+            </div>
+
+            <!-- Footer: Browser Push Notification Toggle -->
+            <div class="notif-drop-footer">
+              <label class="notif-switch-label" for="browserNotifToggle">
+                <span class="notif-switch-text">
+                  <i data-lucide="bell-ring"></i>
+                  <span>Bật thông báo trình duyệt</span>
+                </span>
+                <span class="switch-control">
+                  <input type="checkbox" id="browserNotifToggle" />
+                  <span class="switch-slider"></span>
+                </span>
+              </label>
+              <div class="notif-perm-row">
+                <span class="notif-perm-status" id="browserNotifStatus">Chưa bật thông báo hệ điều hành</span>
+                <button type="button" class="notif-text-btn hidden" id="testBrowserNotifBtn">Gửi thử</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="data-menu-wrap">
           <button type="button" class="btn btn-icon" id="dataMenuBtn" aria-haspopup="true" aria-expanded="false" title="Sao lưu &amp; Khôi phục dữ liệu">
             <i data-lucide="database"></i>
