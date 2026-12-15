@@ -4287,15 +4287,33 @@ Hồ sơ hiện tại: **${stats.passedCredits}/127 TC đã qua**, **${stats.stu
       btn.classList.toggle('active', isAct);
       btn.setAttribute('aria-selected', String(isAct));
     });
-    document.getElementById('notifPanelFeed').classList.toggle('active', tabName === 'feed');
-    document.getElementById('notifPanelReminders').classList.toggle('active', tabName === 'reminders');
+    const feedPanel = document.getElementById('notifPanelFeed');
+    const remPanel = document.getElementById('notifPanelReminders');
+    feedPanel.classList.toggle('active', tabName === 'feed');
+    feedPanel.classList.toggle('hidden', tabName !== 'feed');
+    remPanel.classList.toggle('active', tabName === 'reminders');
+    remPanel.classList.toggle('hidden', tabName !== 'reminders');
     refreshIcons();
+  }
+
+  function openNotifDropdown() {
+    const dd = document.getElementById('notifDropdown');
+    const btn = document.getElementById('notifBellBtn');
+    if (dd) {
+      dd.classList.remove('hidden');
+      dd.classList.add('open');
+    }
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    evaluateAndRenderNotifications(false);
   }
 
   function closeNotifDropdown() {
     const dd = document.getElementById('notifDropdown');
     const btn = document.getElementById('notifBellBtn');
-    if (dd) dd.classList.remove('open');
+    if (dd) {
+      dd.classList.remove('open');
+      dd.classList.add('hidden');
+    }
     if (btn) btn.setAttribute('aria-expanded', 'false');
   }
 
@@ -4353,10 +4371,11 @@ Hồ sơ hiện tại: **${stats.passedCredits}/127 TC đã qua**, **${stats.stu
       e.stopPropagation();
       dataDropdown.classList.remove('open');
       dataMenuBtn.setAttribute('aria-expanded', 'false');
-      const isOpen = notifDropdown.classList.toggle('open');
-      notifBellBtn.setAttribute('aria-expanded', String(isOpen));
-      if (isOpen) {
-        evaluateAndRenderNotifications(false);
+      const isCurrentlyOpen = notifDropdown.classList.contains('open') && !notifDropdown.classList.contains('hidden');
+      if (isCurrentlyOpen) {
+        closeNotifDropdown();
+      } else {
+        openNotifDropdown();
       }
     });
 

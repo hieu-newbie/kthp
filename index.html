@@ -16,7 +16,7 @@
   <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261215-2" />
 </head>
 <body>
   <!-- ======================== HEADER ======================== -->
@@ -83,7 +83,7 @@
             <span class="notif-badge hidden" id="notifUnreadBadge">0</span>
           </button>
 
-          <div class="notif-dropdown" id="notifDropdown" role="dialog" aria-label="Trung tâm thông báo">
+          <div class="notif-dropdown hidden" id="notifDropdown" role="dialog" aria-label="Trung tâm thông báo">
             <div class="notif-drop-header">
               <div class="notif-drop-title">
                 <h3>Trung tâm thông báo</h3>
@@ -122,7 +122,7 @@
             </div>
 
             <!-- TAB 2: Personal Deadline / Exam Reminders -->
-            <div class="notif-panel" id="notifPanelReminders">
+            <div class="notif-panel hidden" id="notifPanelReminders">
               <form class="reminder-form" id="reminderForm">
                 <div class="reminder-form-row">
                   <input type="text" id="reminderTitleInput" placeholder="VD: Hạn ĐK tín chỉ, Thi cuối kỳ Mạng máy tính..." maxlength="100" required />
@@ -1240,6 +1240,6 @@
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Main Application Script -->
-  <script src="script.js" defer></script>
+  <script src="script.js?v=20261215-2" defer></script>
 </body>
 </html>

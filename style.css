@@ -379,7 +379,7 @@ code {
 .site-header {
   position: sticky;
   top: 0;
-  z-index: 100;
+  z-index: 200;
   height: var(--header-height);
   background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(14px);
@@ -2963,7 +2963,7 @@ code {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: 1200;
   background: rgba(15, 23, 42, 0.58);
   backdrop-filter: blur(4px);
   display: flex;
@@ -3157,26 +3157,35 @@ code {
 .notif-dropdown {
   position: absolute;
   top: calc(100% + 10px);
-  right: -40px;
-  width: 410px;
+  right: 0;
+  width: 380px;
   max-width: calc(100vw - 24px);
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  background: #FFFFFF;
+  color: var(--text-primary);
+  border: 1px solid #E2E8F0;
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+  padding: 16px;
   display: none;
   flex-direction: column;
-  z-index: 160;
+  gap: 10px;
+  z-index: 1000;
   overflow: hidden;
   animation: fadeSlideDown 0.16s ease-out;
 }
 
-.notif-dropdown.open {
+[data-theme="dark"] .notif-dropdown {
+  background: #1E293B;
+  border-color: #334155;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+.notif-dropdown.open:not(.hidden) {
   display: flex;
 }
 
 .notif-drop-header {
-  padding: 14px 16px 10px;
+  padding: 0 0 10px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3191,7 +3200,7 @@ code {
 }
 
 .notif-drop-title h3 {
-  font-size: 0.96rem;
+  font-size: 0.95rem;
   font-weight: 800;
 }
 
@@ -3219,14 +3228,18 @@ code {
   gap: 5px;
   border: none;
   background: transparent;
-  color: var(--husc-royal);
+  color: #2563EB;
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 6px;
+  padding: 4px 7px;
+  border-radius: 7px;
   transition: background-color var(--transition);
   white-space: nowrap;
+}
+
+[data-theme="dark"] .notif-text-btn {
+  color: #60A5FA;
 }
 
 .notif-text-btn:hover {
@@ -3242,10 +3255,11 @@ code {
 .notif-tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 8px 12px;
-  background: var(--bg-page);
-  border-bottom: 1px solid var(--border-color);
+  gap: 5px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
 }
 
 .notif-tab {
@@ -3270,18 +3284,19 @@ code {
 }
 
 .notif-tab.active {
-  background: var(--bg-surface);
-  color: var(--husc-royal);
-  border-color: var(--border-color);
-  box-shadow: var(--shadow-xs);
+  background: #2563EB;
+  color: #FFFFFF;
+  border-color: #2563EB;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.28);
 }
 
 .notif-panel {
   display: none;
   flex-direction: column;
+  gap: 8px;
 }
 
-.notif-panel.active {
+.notif-panel.active:not(.hidden) {
   display: flex;
 }
 
@@ -3290,23 +3305,18 @@ code {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 8px 12px;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  padding: 2px 0 6px;
   border-bottom: 1px solid var(--border-color);
-  scrollbar-width: none;
-}
-
-.notif-filter-row::-webkit-scrollbar {
-  display: none;
 }
 
 .notif-filter-pill {
-  padding: 4px 8px;
+  padding: 4px 9px;
   border-radius: var(--radius-full);
   border: 1px solid var(--border-color);
   background: var(--bg-page);
   color: var(--text-secondary);
-  font-size: 0.71rem;
+  font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -3314,60 +3324,64 @@ code {
 }
 
 .notif-filter-pill:hover {
-  border-color: var(--husc-royal);
-  color: var(--husc-royal);
+  border-color: #2563EB;
+  color: #2563EB;
 }
 
 .notif-filter-pill.active {
-  background: var(--husc-royal);
-  border-color: var(--husc-royal);
+  background: #2563EB;
+  border-color: #2563EB;
   color: #FFFFFF;
 }
 
 /* Notification Feed List */
 .notif-list,
 .reminder-list {
-  max-height: 330px;
+  max-height: 290px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
 }
 
 .notif-item {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border-color);
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-page);
   cursor: pointer;
-  transition: background-color var(--transition);
+  transition: all var(--transition);
   position: relative;
 }
 
-.notif-item:last-child {
-  border-bottom: none;
-}
-
 .notif-item:hover {
-  background: var(--bg-page);
+  border-color: #93C5FD;
+  background: var(--husc-tint);
 }
 
 .notif-item.unread {
-  background: rgba(37, 99, 235, 0.055);
+  background: #EFF6FF;
+  border-color: #BFDBFE;
 }
 
 [data-theme="dark"] .notif-item.unread {
-  background: rgba(59, 130, 246, 0.1);
+  background: rgba(59, 130, 246, 0.14);
+  border-color: rgba(59, 130, 246, 0.35);
 }
 
 .notif-item.unread::before {
   content: '';
   position: absolute;
   left: 0;
-  top: 0;
-  bottom: 0;
+  top: 6px;
+  bottom: 6px;
   width: 3px;
-  background: var(--husc-royal);
+  border-radius: 3px;
+  background: #2563EB;
 }
 
 .notif-cat-icon {
@@ -3490,9 +3504,10 @@ code {
 
 /* Personal Reminder Quick Form */
 .reminder-form {
-  padding: 12px 14px;
+  padding: 10px;
+  border-radius: 10px;
   background: var(--bg-page);
-  border-bottom: 1px solid var(--border-color);
+  border: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -3511,8 +3526,8 @@ code {
 
 .reminder-form input:focus,
 .reminder-form select:focus {
-  border-color: var(--husc-royal);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  border-color: #2563EB;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
 }
 
 .reminder-form-grid {
@@ -3525,12 +3540,10 @@ code {
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.reminder-item:last-child {
-  border-bottom: none;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-page);
 }
 
 .reminder-item.done .reminder-title {
@@ -3614,12 +3627,13 @@ code {
 
 /* Browser Notification Toggle Footer */
 .notif-drop-footer {
-  padding: 11px 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
   background: var(--bg-page);
-  border-top: 1px solid var(--border-color);
+  border: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .notif-switch-label {
