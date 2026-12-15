@@ -323,13 +323,14 @@ code {
 }
 
 .btn-icon {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   background: var(--bg-subtle);
   color: var(--text-secondary);
   border-color: var(--border-color);
   border-radius: var(--radius-sm);
+  flex-shrink: 0;
 }
 
 .btn-icon:hover {
@@ -342,8 +343,9 @@ code {
   background: var(--bg-surface);
   color: var(--text-primary);
   border-color: var(--border-strong);
-  padding: 8px 12px;
-  font-size: 0.8125rem;
+  padding: 7px 10px;
+  font-size: 0.79rem;
+  gap: 6px;
 }
 
 .btn-api:hover {
@@ -397,20 +399,21 @@ code {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   text-decoration: none !important;
   flex-shrink: 0;
+  min-width: 0;
 }
 
 .brand-logo {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   flex-shrink: 0;
 }
 
@@ -424,14 +427,16 @@ code {
   display: flex;
   flex-direction: column;
   line-height: 1.2;
+  min-width: 0;
 }
 
 .brand-title {
   font-family: var(--font-display);
   font-weight: 800;
-  font-size: 0.98rem;
+  font-size: 0.94rem;
   color: var(--husc-navy);
   letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 
 [data-theme="dark"] .brand-title {
@@ -439,32 +444,38 @@ code {
 }
 
 .brand-sub {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   color: var(--text-muted);
   font-weight: 500;
+  max-width: 168px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Main Navigation (5 tabs) */
 .main-nav {
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   background: var(--bg-subtle);
   padding: 4px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-color);
+  flex-shrink: 1;
+  min-width: 0;
 }
 
 .nav-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
+  gap: 5px;
+  padding: 7px 10px;
   border-radius: 9px;
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.83rem;
+  font-size: 0.81rem;
   font-weight: 600;
   cursor: pointer;
   transition: all var(--transition);
@@ -474,6 +485,7 @@ code {
 .nav-link svg {
   width: 15px;
   height: 15px;
+  flex-shrink: 0;
 }
 
 .nav-link:hover {
@@ -489,7 +501,7 @@ code {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -3161,6 +3173,7 @@ code {
   width: 380px;
   max-width: calc(100vw - 24px);
   background: #FFFFFF;
+  background-color: #FFFFFF;
   color: var(--text-primary);
   border: 1px solid #E2E8F0;
   border-radius: 14px;
@@ -3171,11 +3184,19 @@ code {
   gap: 10px;
   z-index: 1000;
   overflow: hidden;
-  animation: fadeSlideDown 0.16s ease-out;
+  opacity: 1;
+  isolation: isolate;
+  animation: dropSlideIn 0.14s ease-out;
+}
+
+@keyframes dropSlideIn {
+  from { transform: translateY(-6px); }
+  to { transform: translateY(0); }
 }
 
 [data-theme="dark"] .notif-dropdown {
   background: #1E293B;
+  background-color: #1E293B;
   border-color: #334155;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
 }
@@ -3713,6 +3734,672 @@ code {
   color: var(--text-muted);
 }
 
+/* ======================== UPGRADE FEATURES: PROFILE, CHECKLIST, SUMMER, RETAKE, PREREQ MAP ======================== */
+
+/* Hero Profile / Cohort Switcher */
+.hero-top-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.hero-top-row .hero-badge {
+  margin-bottom: 0;
+}
+
+.profile-switcher-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.profile-select {
+  padding: 5px 12px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(15, 23, 42, 0.32);
+  color: #FFFFFF;
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+  max-width: 265px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-select option {
+  background: #0F172A;
+  color: #FFFFFF;
+}
+
+.btn-profile-manage {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+
+.btn-profile-manage:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.btn-profile-manage svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* Graduation Requirements Checklist Card */
+.grad-checklist-card {
+  margin-bottom: 18px;
+}
+
+.checklist-mini-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--bg-subtle);
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  margin-bottom: 14px;
+}
+
+.checklist-mini-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2563EB, #10B981);
+  transition: width 0.35s ease;
+}
+
+.grad-checklist-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.grad-checklist-grid > * {
+  min-width: 0;
+}
+
+.check-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-page);
+  transition: all var(--transition);
+}
+
+.check-card.clickable {
+  cursor: pointer;
+}
+
+.check-card.clickable:hover {
+  border-color: var(--husc-royal);
+}
+
+.check-card.completed {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+}
+
+.check-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.grad-checkbox {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: #059669;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.check-status-icon {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.check-card.completed .check-status-icon {
+  color: var(--success);
+}
+
+.check-card h4 {
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 2px;
+}
+
+.check-card p {
+  font-size: 0.73rem;
+  color: var(--text-secondary);
+  line-height: 1.38;
+}
+
+.check-inline-input {
+  width: 100%;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  font-size: 0.75rem;
+  outline: none;
+}
+
+.check-inline-input:focus {
+  border-color: var(--husc-royal);
+}
+
+.drl-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 4px;
+}
+
+.drl-input-row .check-inline-input {
+  margin-top: 0;
+}
+
+.check-state-pill {
+  align-self: flex-start;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  background: var(--neutral-bg);
+  color: var(--neutral-text);
+  border: 1px solid var(--neutral-border);
+}
+
+.check-card.completed .check-state-pill {
+  background: var(--bg-surface);
+  color: var(--success-text);
+  border-color: var(--success-border);
+}
+
+/* Summer Semester Tab & Quick Move Panel */
+.sem-tab.summer-tab {
+  color: #B45309;
+  border-color: rgba(245, 158, 11, 0.25);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+[data-theme="dark"] .sem-tab.summer-tab {
+  color: #FCD34D;
+  background: rgba(245, 158, 11, 0.12);
+}
+
+.sem-tab.summer-tab.active {
+  background: linear-gradient(135deg, #D97706, #F59E0B);
+  color: #FFFFFF;
+  border-color: transparent;
+}
+
+.summer-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  border-radius: var(--radius-md);
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.summer-panel-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.summer-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.2);
+  color: #D97706;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.summer-panel h3 {
+  font-size: 0.93rem;
+  font-weight: 700;
+  color: var(--warning-text);
+}
+
+.summer-panel p {
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+}
+
+.summer-move-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.summer-move-controls select {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  font-size: 0.81rem;
+  max-width: 290px;
+}
+
+/* Grade History Badge & Retake Trigger on Roadmap Row */
+.grade-extra-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 5px;
+}
+
+.grade-history-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.69rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--violet-bg);
+  color: var(--violet-text);
+  border: 1px solid var(--violet-border);
+}
+
+.row-action-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.row-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-page);
+  color: var(--text-secondary);
+  font-size: 0.71rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.row-mini-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.row-mini-btn:hover {
+  border-color: var(--husc-royal);
+  color: var(--husc-royal);
+  background: var(--husc-tint);
+}
+
+.row-mini-btn.summer-quick:hover {
+  border-color: #D97706;
+  color: #D97706;
+  background: var(--warning-bg);
+}
+
+.row-mini-btn.danger:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.deadline-count-badge {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border-color: var(--warning-border);
+}
+
+/* Timetable Week Selector Toolbar */
+.tt-week-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.tt-week-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tt-week-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.tt-week-label svg {
+  width: 16px;
+  height: 16px;
+  color: var(--husc-royal);
+}
+
+.tt-week-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tt-week-stepper select {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-page);
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-xs {
+  width: 30px;
+  height: 30px;
+}
+
+.tt-event-weeks {
+  display: inline-block;
+  font-size: 0.67rem;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.58);
+  color: var(--text-primary);
+  margin-bottom: 3px;
+}
+
+[data-theme="dark"] .tt-event-weeks {
+  background: rgba(15, 23, 42, 0.55);
+  color: #E2E8F0;
+}
+
+/* Retake History & Course Deadline Modals */
+.sub-modal-heading {
+  font-size: 0.86rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+}
+
+.retake-warning-box {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  color: var(--warning-text);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  margin-bottom: 12px;
+}
+
+.retake-warning-box.danger {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
+  color: var(--danger-text);
+}
+
+.retake-attempt-list,
+.cd-existing-list,
+.profile-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+
+.retake-attempt-row,
+.cd-item,
+.profile-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-page);
+  font-size: 0.82rem;
+}
+
+.retake-attempt-row.best {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+}
+
+.retake-add-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+}
+
+.profile-row.active-prof {
+  border-color: var(--husc-royal);
+  background: var(--husc-tint);
+}
+
+/* Prerequisite Dependency Map Modal */
+.modal-xl {
+  max-width: 1040px;
+}
+
+.prereq-legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-color);
+  margin-bottom: 16px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.pm-leg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pm-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.pm-dot.passed   { background: #10B981; }
+.pm-dot.studying { background: #F59E0B; }
+.pm-dot.locked   { background: #EF4444; }
+.pm-dot.pending  { background: #94A3B8; }
+
+.prereq-map-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.pm-track-card {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  background: var(--bg-page);
+}
+
+.pm-track-title {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--husc-navy);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+[data-theme="dark"] .pm-track-title {
+  color: #93C5FD;
+}
+
+.pm-chain-scroll {
+  overflow-x: auto;
+  padding-bottom: 6px;
+}
+
+.pm-chain {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 100%;
+}
+
+.pm-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pm-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.pm-node {
+  width: 174px;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface);
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+
+.pm-node:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-sm);
+}
+
+.pm-node.pm-passed {
+  border-color: #10B981;
+  background: var(--success-bg);
+}
+
+.pm-node.pm-studying {
+  border-color: #F59E0B;
+  background: var(--warning-bg);
+}
+
+.pm-node.pm-locked {
+  border-color: #EF4444;
+  background: var(--danger-bg);
+}
+
+.pm-node.pm-pending {
+  border-color: var(--border-strong);
+  background: var(--bg-surface);
+}
+
+.pm-node-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 3px;
+}
+
+.pm-node-code {
+  font-family: 'Consolas', monospace;
+  font-size: 0.77rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.pm-node-term {
+  font-size: 0.67rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.pm-node-name {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+  margin-bottom: 5px;
+}
+
+.pm-node-state {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.pm-node.pm-passed .pm-node-state   { color: var(--success-text); }
+.pm-node.pm-studying .pm-node-state { color: var(--warning-text); }
+.pm-node.pm-locked .pm-node-state   { color: var(--danger-text); }
+
 /* ======================== FOOTER & TOAST ======================== */
 .site-footer {
   border-top: 1px solid var(--border-color);
@@ -3777,6 +4464,16 @@ code {
 
 /* ======================== RESPONSIVE DESIGN ======================== */
 @media (max-width: 1180px) {
+  .btn-api .btn-label {
+    display: none;
+  }
+  .nav-link {
+    padding: 6px 8px;
+    font-size: 0.78rem;
+  }
+  .grad-checklist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .kpi-grid,
   .tt-summary-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -3849,6 +4546,7 @@ code {
     display: none;
   }
   .kpi-grid,
+  .grad-checklist-grid,
   .prereq-chips,
   .semester-overview-grid,
   .tt-summary-strip,

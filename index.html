@@ -11,12 +11,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Chart.js & Lucide Icons via CDN -->
+  <!-- Chart.js, SheetJS (.xlsx) & Lucide Icons via CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=20261215-2" />
+  <link rel="stylesheet" href="style.css?v=20261215-4" />
 </head>
 <body>
   <!-- ======================== HEADER ======================== -->
@@ -226,12 +227,23 @@
     <section id="section-dashboard" class="app-section active" aria-labelledby="dashboardHeading">
       <div class="hero-banner">
         <div class="hero-content">
-          <div class="hero-badge">
-            <i data-lucide="graduation-cap"></i>
-            <span>Khoa Công nghệ thông tin &middot; HUSC &middot; Khóa 2026–2030 (K50)</span>
+          <div class="hero-top-row">
+            <div class="hero-badge">
+              <i data-lucide="graduation-cap"></i>
+              <span id="heroProfileBadgeText">Khoa Công nghệ thông tin &middot; HUSC &middot; Khóa 2026–2030 (K50)</span>
+            </div>
+            <div class="profile-switcher-wrap">
+              <select id="profileSelect" class="profile-select" aria-label="Chọn Khóa / Hồ sơ học tập" title="Chuyển đổi Khóa / Hồ sơ học tập">
+                <!-- Populated dynamically -->
+              </select>
+              <button type="button" class="btn-profile-manage" id="openProfileModalBtn" title="Tạo / Tùy chỉnh Khóa &amp; Ngành học">
+                <i data-lucide="sliders-horizontal"></i>
+                <span>Tùy chỉnh khóa</span>
+              </button>
+            </div>
           </div>
           <h1 id="dashboardHeading">Hệ thống lập kế hoạch học tập 4 năm &amp; Trợ lý Quy chế AI</h1>
-          <p class="hero-desc">
+          <p class="hero-desc" id="heroDescText">
             Quản lý trọn vẹn <strong>44 học phần (139 tín chỉ)</strong> hướng tới mốc tốt nghiệp <strong>127 TC</strong>, tự động tính <strong>GPA/CPA</strong>, sắp xếp <strong>Thời khóa biểu</strong> và tư vấn học vụ cá nhân hóa bằng AI.
           </p>
         </div>
@@ -320,6 +332,90 @@
         </div>
       </div>
 
+      <!-- Graduation Requirements Checklist (5 Pillars) -->
+      <div class="card grad-checklist-card" id="gradChecklistCard">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Điều kiện tốt nghiệp (Checklist chuẩn đầu ra HUSC)</h2>
+            <p class="card-subtitle">Theo dõi đầy đủ 4 chứng chỉ/tiêu chí bắt buộc bên cạnh mốc tín chỉ tối thiểu</p>
+          </div>
+          <div class="checklist-progress-wrap">
+            <span class="chip chip-blue" id="gradChecklistRatio">0 / 5 tiêu chí (0%)</span>
+          </div>
+        </div>
+
+        <div class="checklist-mini-bar">
+          <div class="checklist-mini-fill" id="gradChecklistBar" style="width: 0%;"></div>
+        </div>
+
+        <div class="grad-checklist-grid">
+          <!-- Item 0: Auto Credits & CPA -->
+          <div class="check-card auto-check" id="checkItemCredits">
+            <div class="check-card-head">
+              <span class="check-status-icon" id="checkIconCredits"><i data-lucide="circle-dashed"></i></span>
+              <div>
+                <h4>Tín chỉ tích lũy &amp; CPA &ge; 2.00</h4>
+                <p id="checkDescCredits">Cần đạt 127 TC và CPA tối thiểu 2.00/4.0</p>
+              </div>
+            </div>
+            <span class="check-state-pill" id="checkPillCredits">Chưa đạt</span>
+          </div>
+
+          <!-- Item 1: GDTC -->
+          <label class="check-card clickable" for="chkGdtc">
+            <div class="check-card-head">
+              <input type="checkbox" id="chkGdtc" class="grad-checkbox" />
+              <div>
+                <h4>1. Giáo dục Thể chất (GDTC)</h4>
+                <p>Hoàn thành đủ học phần Thể dục theo quy định ĐH Huế</p>
+              </div>
+            </div>
+            <span class="check-state-pill" id="checkPillGdtc">Chưa hoàn thành</span>
+          </label>
+
+          <!-- Item 2: GDQP-AN -->
+          <label class="check-card clickable" for="chkGdqp">
+            <div class="check-card-head">
+              <input type="checkbox" id="chkGdqp" class="grad-checkbox" />
+              <div>
+                <h4>2. Giáo dục Quốc phòng – An ninh</h4>
+                <p>Đã có chứng chỉ GDQP-AN hệ Đại học chính quy</p>
+              </div>
+            </div>
+            <span class="check-state-pill" id="checkPillGdqp">Chưa hoàn thành</span>
+          </label>
+
+          <!-- Item 3: Ngoại ngữ -->
+          <div class="check-card">
+            <div class="check-card-head">
+              <input type="checkbox" id="chkEnglish" class="grad-checkbox" />
+              <div style="flex:1;min-width:0;">
+                <h4>3. Chuẩn đầu ra Ngoại ngữ</h4>
+                <p>Chứng chỉ B1 / Aptis ESOL / TOEIC / IELTS tương đương</p>
+                <input type="text" id="englishNoteInput" class="check-inline-input" placeholder="VD: Aptis ESOL B1 (đạt 135/200)..." maxlength="60" />
+              </div>
+            </div>
+            <span class="check-state-pill" id="checkPillEnglish">Chưa hoàn thành</span>
+          </div>
+
+          <!-- Item 4: Điểm rèn luyện -->
+          <div class="check-card">
+            <div class="check-card-head">
+              <input type="checkbox" id="chkDrl" class="grad-checkbox" />
+              <div style="flex:1;min-width:0;">
+                <h4>4. Điểm rèn luyện toàn khóa</h4>
+                <p id="drlRankText">Nhập điểm rèn luyện TB (0–100) để tự xếp loại</p>
+                <div class="drl-input-row">
+                  <input type="number" id="drlScoreInput" class="check-inline-input" min="0" max="100" step="1" placeholder="VD: 85" style="max-width:110px;" />
+                  <span class="rank-pill rank-none" id="drlRankBadge">Chưa nhập</span>
+                </div>
+              </div>
+            </div>
+            <span class="check-state-pill" id="checkPillDrl">Chưa hoàn thành</span>
+          </div>
+        </div>
+      </div>
+
       <!-- Smart Academic Warning Banner (CPA < 2.0) -->
       <div class="alert-box danger hidden" id="cpaWarningBox" role="alert">
         <div class="alert-header" style="margin-bottom: 0;">
@@ -351,10 +447,16 @@
               </p>
             </div>
           </div>
-          <button type="button" class="btn btn-sm btn-ghost" data-jump-section="roadmap">
-            <span>Xem trên lộ trình</span>
-            <i data-lucide="arrow-right"></i>
-          </button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-secondary" id="dashOpenPrereqMapBtn">
+              <i data-lucide="network"></i>
+              <span>Sơ đồ tiên quyết</span>
+            </button>
+            <button type="button" class="btn btn-sm btn-ghost" data-jump-section="roadmap">
+              <span>Xem trên lộ trình</span>
+              <i data-lucide="arrow-right"></i>
+            </button>
+          </div>
         </div>
         <div class="prereq-chips" id="prereqChipsContainer">
           <!-- Populated dynamically -->
@@ -369,7 +471,7 @@
               <h2 class="card-title">Phân bổ tín chỉ qua 8 học kỳ</h2>
               <p class="card-subtitle">Biểu đồ cột chồng theo trạng thái (nhấn vào cột để mở học kỳ)</p>
             </div>
-            <span class="chip chip-blue">139 TC lộ trình</span>
+            <span class="chip chip-blue" id="creditsChartTotalChip">139 TC lộ trình</span>
           </div>
           <div class="chart-wrapper">
             <canvas id="creditsChart" aria-label="Biểu đồ cột phân bổ tín chỉ 8 học kỳ"></canvas>
@@ -423,6 +525,14 @@
           </p>
         </div>
         <div class="section-header-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="openAddCourseBtn">
+            <i data-lucide="plus"></i>
+            <span>Thêm học phần mới</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" id="openPrereqMapBtn">
+            <i data-lucide="network"></i>
+            <span>Sơ đồ tiên quyết</span>
+          </button>
           <button type="button" class="btn btn-secondary btn-sm" id="markSemesterPassedBtn" hidden>
             <i data-lucide="check-check"></i>
             <span>Đánh dấu cả kỳ Đã qua</span>
@@ -455,6 +565,24 @@
         </div>
         <div class="focus-stats" id="focusSemesterStats">
           <!-- Dynamic stats -->
+        </div>
+      </div>
+
+      <!-- Summer Semester Quick-Move Bar (visible on Hè Năm 1/2/3) -->
+      <div class="summer-panel hidden" id="summerMovePanel">
+        <div class="summer-panel-left">
+          <span class="summer-icon"><i data-lucide="sun"></i></span>
+          <div>
+            <h3 id="summerPanelTitle">Chuyển nhanh môn học vượt vào Học kỳ Hè</h3>
+            <p>Nguyên tắc vàng #2: Ưu tiên học vượt các môn Lý luận chính trị (<code>LLCT...</code>) hoặc Toán (<code>TOA...</code>) để giảm tải năm 3–4.</p>
+          </div>
+        </div>
+        <div class="summer-move-controls">
+          <select id="summerCoursePicker" aria-label="Chọn môn chuyển sang Học kỳ Hè"></select>
+          <button type="button" class="btn btn-primary btn-sm" id="moveCourseToSummerBtn">
+            <i data-lucide="arrow-right-circle"></i>
+            <span>Chuyển vào kỳ hè này</span>
+          </button>
         </div>
       </div>
 
@@ -543,8 +671,8 @@
                 <th class="col-type">Loại</th>
                 <th class="col-tc">TC</th>
                 <th class="col-status">Trạng thái</th>
-                <th class="col-grade">Điểm (Hệ 10 / Chữ / 4)</th>
-                <th class="col-note">Ghi chú</th>
+                <th class="col-grade">Điểm (10 / Chữ / 4)</th>
+                <th class="col-note">Ghi chú &amp; Thao tác</th>
               </tr>
             </thead>
             <tbody id="courseTableBody">
@@ -775,7 +903,11 @@
             <i data-lucide="plus"></i>
             <span>Thêm lịch học</span>
           </button>
-          <button type="button" class="btn btn-secondary btn-sm" id="loadSampleTimetableBtn">
+          <button type="button" class="btn btn-secondary btn-sm" id="exportTimetableXlsxBtn">
+            <i data-lucide="file-spreadsheet"></i>
+            <span>Xuất TKB (.xlsx)</span>
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="loadSampleTimetableBtn">
             <i data-lucide="sparkles"></i>
             <span>Tạo TKB mẫu Kỳ 1</span>
           </button>
@@ -783,6 +915,30 @@
             <i data-lucide="trash-2"></i>
             <span>Xóa toàn bộ TKB</span>
           </button>
+        </div>
+      </div>
+
+      <!-- Week Filter Toolbar -->
+      <div class="card tt-week-bar" id="timetableWeekBar">
+        <div class="tt-week-left">
+          <span class="tt-week-label">
+            <i data-lucide="calendar-range"></i>
+            <span>Xem theo Tuần thứ:</span>
+          </span>
+          <div class="tt-week-stepper">
+            <button type="button" class="btn btn-icon btn-xs" id="prevWeekBtn" title="Tuần trước" aria-label="Tuần trước">
+              <i data-lucide="chevron-left"></i>
+            </button>
+            <select id="timetableWeekFilter" aria-label="Lọc Thời khóa biểu theo tuần">
+              <option value="all">Tất cả các tuần (Tuần 1–15)</option>
+            </select>
+            <button type="button" class="btn btn-icon btn-xs" id="nextWeekBtn" title="Tuần sau" aria-label="Tuần sau">
+              <i data-lucide="chevron-right"></i>
+            </button>
+          </div>
+        </div>
+        <div class="tt-week-right">
+          <span class="chip chip-blue" id="ttActiveWeekBadge">Đang xem: Cả học kỳ (Tuần 1–15)</span>
         </div>
       </div>
 
@@ -1201,6 +1357,27 @@
           </div>
 
           <div class="form-group">
+            <label for="scheduleWeekModeSelect">Phạm vi tuần học *</label>
+            <select id="scheduleWeekModeSelect">
+              <option value="all">Cả kỳ (Tuần 1 – 15)</option>
+              <option value="range">Theo khoảng tuần (chọn Từ tuần – Đến tuần)</option>
+              <option value="odd">Tuần lẻ (Tuần 1, 3, 5, ..., 15)</option>
+              <option value="even">Tuần chẵn (Tuần 2, 4, 6, ..., 14)</option>
+            </select>
+          </div>
+
+          <div class="form-row-2 hidden" id="scheduleWeekRangeRow">
+            <div class="form-group">
+              <label for="scheduleWeekStartInput">Từ tuần (1–15)</label>
+              <input type="number" id="scheduleWeekStartInput" min="1" max="15" value="1" />
+            </div>
+            <div class="form-group">
+              <label for="scheduleWeekEndInput">Đến tuần (1–15)</label>
+              <input type="number" id="scheduleWeekEndInput" min="1" max="15" value="10" />
+            </div>
+          </div>
+
+          <div class="form-group">
             <label>Màu thẻ môn học</label>
             <div class="color-picker-row" id="scheduleColorPicker">
               <button type="button" class="color-swatch active" data-color="blue" aria-label="Xanh HUSC"></button>
@@ -1236,10 +1413,284 @@
     </div>
   </div>
 
+  <!-- ======================== MODAL 3: GRADE HISTORY (RETAKE / IMPROVE) ======================== -->
+  <div class="modal-backdrop hidden" id="retakeModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="retakeModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon"><i data-lucide="history"></i></span>
+          <div>
+            <h2 id="retakeModalTitle">Học lại / Học cải thiện điểm</h2>
+            <p class="modal-subtitle" id="retakeModalSubtitle">Hệ thống tự động lấy điểm cao nhất tính vào CPA</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-icon" id="closeRetakeModalBtn" aria-label="Đóng hộp thoại">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <input type="hidden" id="retakeCourseId" value="" />
+        <div class="retake-warning-box hidden" id="retakeRegWarning"></div>
+
+        <div class="retake-history-section">
+          <h3 class="sub-modal-heading">Lịch sử các lần thi / học phần</h3>
+          <div class="retake-attempt-list" id="retakeAttemptList"></div>
+        </div>
+
+        <form id="retakeAddForm" class="retake-add-form">
+          <div class="form-group" style="margin-bottom:0;flex:1;">
+            <label for="retakeNewScoreInput">Nhập điểm lần học tiếp theo (Hệ 10)</label>
+            <input type="number" id="retakeNewScoreInput" min="0" max="10" step="0.1" placeholder="VD: 8.5" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm" style="align-self:flex-end;height:39px;">
+            <i data-lucide="plus"></i>
+            <span>Thêm lần điểm</span>
+          </button>
+        </form>
+
+        <div class="modal-actions" style="margin-top:16px;">
+          <span class="form-hint" style="margin:0;">Điểm cao nhất tự động cập nhật sang Lộ trình &amp; CPA.</span>
+          <button type="button" class="btn btn-ghost" id="doneRetakeModalBtn">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 4: COURSE DEADLINE / EXAM ======================== -->
+  <div class="modal-backdrop hidden" id="courseDeadlineModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="courseDeadlineModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon"><i data-lucide="alarm-clock"></i></span>
+          <div>
+            <h2 id="courseDeadlineModalTitle">Deadline bài tập &amp; Lịch thi môn học</h2>
+            <p class="modal-subtitle" id="courseDeadlineSubtitle">Đồng bộ 2 chiều với Trung tâm Thông báo trên Header</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-icon" id="closeCourseDeadlineBtn" aria-label="Đóng hộp thoại">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form id="courseDeadlineForm">
+          <input type="hidden" id="cdCourseCode" value="" />
+          <input type="hidden" id="cdCourseName" value="" />
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="cdTypeSelect">Phân loại *</label>
+              <select id="cdTypeSelect">
+                <option value="assignment">Bài tập / Đồ án</option>
+                <option value="midterm">Thi Giữa kỳ</option>
+                <option value="final">Thi Cuối kỳ</option>
+                <option value="other">Khác</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="cdPrioritySelect">Mức ưu tiên</label>
+              <select id="cdPrioritySelect">
+                <option value="high" selected>Cao</option>
+                <option value="medium">Trung bình</option>
+                <option value="low">Thấp</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="cdTitleInput">Tiêu đề Deadline / Lịch thi *</label>
+            <input type="text" id="cdTitleInput" placeholder="VD: Nộp báo cáo Đồ án giữa kỳ..." maxlength="100" required />
+          </div>
+
+          <div class="form-group">
+            <label for="cdDueInput">Ngày &amp; Giờ hạn chót *</label>
+            <input type="datetime-local" id="cdDueInput" required />
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-sm full-width">
+            <i data-lucide="plus"></i>
+            <span>Lưu Deadline &amp; Đồng bộ lên Chuông thông báo</span>
+          </button>
+        </form>
+
+        <div class="cd-existing-wrap">
+          <h3 class="sub-modal-heading" style="margin-top:16px;">Deadline hiện có của môn này</h3>
+          <div id="cdExistingList" class="cd-existing-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 5: PREREQUISITE DEPENDENCY MAP ======================== -->
+  <div class="modal-backdrop hidden" id="prereqMapModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="prereqMapTitle">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon"><i data-lucide="network"></i></span>
+          <div>
+            <h2 id="prereqMapTitle">Sơ đồ phụ thuộc môn học tiên quyết (CNTT HUSC)</h2>
+            <p class="modal-subtitle">Tự động tô màu trạng thái mở khóa theo kết quả học tập thực tế — nhấn vào môn để mở trên Lộ trình</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-icon" id="closePrereqMapBtn" aria-label="Đóng sơ đồ">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="prereq-legend">
+          <span class="pm-leg"><i class="pm-dot passed"></i> Đã qua / Đã mở khóa</span>
+          <span class="pm-leg"><i class="pm-dot studying"></i> Đang học</span>
+          <span class="pm-leg"><i class="pm-dot locked"></i> Đang bị khóa / Cảnh báo rớt môn điều kiện</span>
+          <span class="pm-leg"><i class="pm-dot pending"></i> Chưa học (chưa tới kỳ)</span>
+        </div>
+        <div class="prereq-map-container" id="prereqMapContainer">
+          <!-- Rendered dynamically with HTML cards + SVG connectors -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 6: ADD / EDIT COURSE (CRUD) ======================== -->
+  <div class="modal-backdrop hidden" id="courseModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="courseModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon"><i data-lucide="book-plus"></i></span>
+          <div>
+            <h2 id="courseModalTitle">Thêm học phần mới</h2>
+            <p class="modal-subtitle">Hỗ trợ tùy biến chương trình đào tạo cho mọi Khóa / Ngành học</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-icon" id="closeCourseModalBtn" aria-label="Đóng hộp thoại">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form id="courseCrudForm">
+          <input type="hidden" id="courseEditId" value="" />
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="courseCodeInput">Mã học phần *</label>
+              <input type="text" id="courseCodeInput" placeholder="VD: TIN4999" maxlength="24" required />
+            </div>
+            <div class="form-group">
+              <label for="courseCreditsInput">Số tín chỉ *</label>
+              <input type="number" id="courseCreditsInput" min="1" max="15" step="1" value="3" required />
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="courseNameInput">Tên học phần *</label>
+            <input type="text" id="courseNameInput" placeholder="VD: Phát triển ứng dụng Cloud Native" maxlength="140" required />
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="courseSemesterSelect">Học kỳ *</label>
+              <select id="courseSemesterSelect" required>
+                <option value="Kỳ 1">Kỳ 1 (Năm 1)</option>
+                <option value="Kỳ 2">Kỳ 2 (Năm 1)</option>
+                <option value="Hè Năm 1">Kỳ Hè Năm 1</option>
+                <option value="Kỳ 3">Kỳ 3 (Năm 2)</option>
+                <option value="Kỳ 4">Kỳ 4 (Năm 2)</option>
+                <option value="Hè Năm 2">Kỳ Hè Năm 2</option>
+                <option value="Kỳ 5">Kỳ 5 (Năm 3)</option>
+                <option value="Kỳ 6">Kỳ 6 (Năm 3)</option>
+                <option value="Hè Năm 3">Kỳ Hè Năm 3</option>
+                <option value="Kỳ 7">Kỳ 7 (Năm 4)</option>
+                <option value="Kỳ 8">Kỳ 8 (Năm 4)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="courseTypeSelect">Loại học phần *</label>
+              <select id="courseTypeSelect" required>
+                <option value="Bắt buộc">Bắt buộc</option>
+                <option value="Tự chọn">Tự chọn</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="courseNoteInput">Ghi chú &amp; Mục tiêu</label>
+            <input type="text" id="courseNoteInput" placeholder="VD: Môn chuyên ngành tự chọn..." maxlength="160" />
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-danger-outline hidden" id="deleteCourseModalBtn">
+              <i data-lucide="trash-2"></i>
+              <span>Xóa học phần</span>
+            </button>
+            <div class="modal-actions-right" style="margin-left: auto;">
+              <button type="button" class="btn btn-ghost" id="cancelCourseModalBtn">Hủy</button>
+              <button type="submit" class="btn btn-primary">
+                <i data-lucide="save"></i>
+                <span>Lưu học phần</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 7: PROFILE / COHORT MANAGER ======================== -->
+  <div class="modal-backdrop hidden" id="profileModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon"><i data-lucide="users"></i></span>
+          <div>
+            <h2 id="profileModalTitle">Quản lý Khóa / Hồ sơ học tập</h2>
+            <p class="modal-subtitle">Tạo lộ trình riêng cho các khóa K48, K49, K50, K51 hoặc chuyên ngành khác</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-icon" id="closeProfileModalBtn" aria-label="Đóng hộp thoại">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="profile-list-wrap">
+          <h3 class="sub-modal-heading">Hồ sơ hiện có</h3>
+          <div id="profileListContainer" class="profile-list"></div>
+        </div>
+
+        <form id="createProfileForm" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border-color);">
+          <h3 class="sub-modal-heading">Tạo hồ sơ Khóa / Ngành mới</h3>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="newProfileNameInput">Tên hồ sơ / Khóa *</label>
+              <input type="text" id="newProfileNameInput" placeholder="VD: CNTT K51 (2027–2031)" maxlength="60" required />
+            </div>
+            <div class="form-group">
+              <label for="newProfileTargetInput">Mục tiêu tín chỉ TN *</label>
+              <input type="number" id="newProfileTargetInput" min="60" max="200" step="1" value="127" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="newProfileTemplateSelect">Dữ liệu học phần khởi tạo</label>
+            <select id="newProfileTemplateSelect">
+              <option value="k50">Sao chép khung 44 học phần chuẩn CNTT K50 (HUSC)</option>
+              <option value="empty">Bắt đầu lộ trình trống (tự thêm học phần)</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm full-width">
+            <i data-lucide="plus"></i>
+            <span>Tạo &amp; Chuyển sang hồ sơ này</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================== TOAST CONTAINER ======================== -->
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Main Application Script -->
-  <script src="script.js?v=20261215-2" defer></script>
+  <script src="script.js?v=20261215-4" defer></script>
 </body>
 </html>
