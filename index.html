@@ -17,7 +17,7 @@
   <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=20261215-4" />
+  <link rel="stylesheet" href="style.css?v=20261215-6" />
 </head>
 <body>
   <!-- ======================== HEADER ======================== -->
@@ -71,10 +71,19 @@
 
       <!-- Header Utility Actions -->
       <div class="header-actions">
+        <button type="button" class="btn btn-cmd-trigger" id="openCmdPaletteBtn" aria-label="Tìm kiếm nhanh và thực thi lệnh (Ctrl+K)" title="Tìm kiếm nhanh &amp; Lệnh (Ctrl+K)">
+          <i data-lucide="search"></i>
+          <kbd class="cmd-kbd-hint">Ctrl K</kbd>
+        </button>
+
+        <button type="button" class="btn btn-icon btn-undo" id="headerUndoBtn" disabled aria-label="Hoàn tác (Ctrl+Z)" title="Hoàn tác (Ctrl+Z)">
+          <i data-lucide="undo-2"></i>
+        </button>
+
         <button type="button" class="btn btn-api" id="openApiModalBtn" title="Cấu hình Gemini API Key">
           <span class="status-dot offline" id="headerApiDot" aria-hidden="true"></span>
           <i data-lucide="key-round"></i>
-          <span class="btn-label">Cài đặt Gemini API</span>
+          <span class="btn-label">Gemini API</span>
         </button>
 
         <!-- Notification Center (Bell + Unread Badge + Dropdown) -->
@@ -299,6 +308,11 @@
           </div>
           <p class="kpi-sub" id="kpiCpa10Sub">Hệ 10: -- &middot; Nhập điểm ở Lộ trình</p>
         </article>
+      </div>
+
+      <!-- Today's Schedule Compact Summary Widget -->
+      <div class="card today-widget today-widget-compact" id="dashboardTodayWidget">
+        <!-- Populated dynamically by JS -->
       </div>
 
       <!-- Progress Bar Card -->
@@ -653,8 +667,8 @@
       <div class="results-meta">
         <span id="filterResultSummary">Hiển thị 44 / 44 học phần (139 tín chỉ)</span>
         <span class="tip-inline">
-          <i data-lucide="info"></i>
-          Nhập điểm &ge; 4.0 tự động chuyển trạng thái sang "Đã qua" &amp; tính CPA ngay
+          <i data-lucide="keyboard"></i>
+          Nhập điểm &ge; 4.0 tự chuyển "Đã qua" &middot; Nhấn <code>Enter</code> hoặc <code>&uarr;/&darr;</code> để nhảy môn kiểu Excel &middot; <code>Ctrl+Z</code> hoàn tác
         </span>
       </div>
 
@@ -918,6 +932,11 @@
         </div>
       </div>
 
+      <!-- Today View: Hôm nay học gì? Live Countdown Widget -->
+      <div class="card today-widget" id="timetableTodayWidget">
+        <!-- Populated dynamically by JS -->
+      </div>
+
       <!-- Week Filter Toolbar -->
       <div class="card tt-week-bar" id="timetableWeekBar">
         <div class="tt-week-left">
@@ -967,13 +986,13 @@
             <thead>
               <tr>
                 <th class="tt-session-col">Buổi / Tiết</th>
-                <th>Thứ 2</th>
-                <th>Thứ 3</th>
-                <th>Thứ 4</th>
-                <th>Thứ 5</th>
-                <th>Thứ 6</th>
-                <th>Thứ 7</th>
-                <th>Chủ nhật</th>
+                <th data-day-col="2">Thứ 2</th>
+                <th data-day-col="3">Thứ 3</th>
+                <th data-day-col="4">Thứ 4</th>
+                <th data-day-col="5">Thứ 5</th>
+                <th data-day-col="6">Thứ 6</th>
+                <th data-day-col="7">Thứ 7</th>
+                <th data-day-col="8">Chủ nhật</th>
               </tr>
             </thead>
             <tbody id="timetableGridBody">
@@ -985,12 +1004,9 @@
 
       <!-- Period Time Reference Note -->
       <div class="tt-legend-bar">
-        <span><strong>Khung tiết tham khảo HUSC:</strong></span>
-        <span>Sáng: Tiết 1–5 (07:00 – 11:30)</span>
+        <span><strong>Khung tiết HUSC:</strong> Sáng T1–5 (07:00–11:35) &middot; Chiều T6–10 (13:00–17:35) &middot; Tối T11–12 (18:00–19:45)</span>
         <span>&middot;</span>
-        <span>Chiều: Tiết 6–10 (13:00 – 17:30)</span>
-        <span>&middot;</span>
-        <span>Tối: Tiết 11–12 (18:00 – 19:50)</span>
+        <span><strong>Mẹo nhanh:</strong> Kéo-thả thẻ môn sang Thứ/Buổi khác để đổi lịch &middot; Dùng nút <strong>Nhân bản</strong> để sao chép buổi Thực hành</span>
       </div>
     </section>
 
@@ -1687,10 +1703,32 @@
     </div>
   </div>
 
+  <!-- ======================== MODAL 8: COMMAND PALETTE (Ctrl+K) ======================== -->
+  <div class="modal-backdrop cmd-backdrop hidden" id="cmdPaletteBackdrop" role="dialog" aria-modal="true" aria-label="Tìm kiếm nhanh và thực thi lệnh">
+    <div class="cmd-dialog">
+      <div class="cmd-search-row">
+        <i data-lucide="search" class="cmd-search-icon"></i>
+        <input type="text" id="cmdPaletteInput" placeholder="Tìm mã môn (TIN3084), chuyển tab (mở TKB, GPA, AI) hoặc lệnh (xuất Excel, Dark Mode)..." autocomplete="off" spellcheck="false" />
+        <kbd class="cmd-esc-kbd">ESC</kbd>
+      </div>
+      <div class="cmd-results" id="cmdPaletteResults" role="listbox" aria-label="Kết quả tìm kiếm nhanh">
+        <!-- Populated dynamically by JS -->
+      </div>
+      <div class="cmd-footer">
+        <div class="cmd-footer-keys">
+          <span><kbd>&uarr;</kbd><kbd>&darr;</kbd> Di chuyển</span>
+          <span><kbd>Enter</kbd> Chọn / Thực thi</span>
+          <span><kbd>Esc</kbd> Đóng</span>
+        </div>
+        <span class="cmd-footer-meta" id="cmdPaletteMeta">Command Palette &middot; Ctrl+K</span>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================== TOAST CONTAINER ======================== -->
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Main Application Script -->
-  <script src="script.js?v=20261215-4" defer></script>
+  <script src="script.js?v=20261215-6" defer></script>
 </body>
 </html>

@@ -741,6 +741,112 @@
   let latestNotifications = [];
   let notifTickerId = null;
 
+  // History Stack (Undo / Redo — max 20 steps), Command Palette & Drag-Drop state
+  const MAX_HISTORY_STEPS = 20;
+  let undoStack = [];
+  let redoStack = [];
+  let skipNextGradeChangeId = null;
+  let draggingScheduleId = null;
+  let cmdPaletteOpen = false;
+  let cmdPaletteItems = [];
+  let cmdSelectedIndex = 0;
+
+  /* ========================================================================
+     3B. HỆ THỐNG HOÀN TÁC / LÀM LẠI (UNDO / REDO HISTORY STACK — 20 BƯỚC)
+     ======================================================================== */
+
+  function cloneStateForHistory(stateObj) {
+    return JSON.parse(JSON.stringify(stateObj));
+  }
+
+  function updateUndoButtonUi() {
+    const btn = document.getElementById('headerUndoBtn');
+    if (!btn) return;
+    const hasUndo = undoStack.length > 0;
+    btn.disabled = !hasUndo;
+    btn.classList.toggle('has-history', hasUndo);
+    if (hasUndo) {
+      const top = undoStack[undoStack.length - 1];
+      btn.setAttribute('title', `Hoàn tác: ${top.label} (Ctrl+Z · ${undoStack.length}/${MAX_HISTORY_STEPS})`);
+      btn.setAttribute('aria-label', `Hoàn tác: ${top.label}`);
+    } else {
+      btn.setAttribute('title', 'Hoàn tác (Ctrl+Z)');
+      btn.setAttribute('aria-label', 'Hoàn tác (Ctrl+Z)');
+    }
+  }
+
+  function pushUndoSnapshot(label) {
+    undoStack.push({
+      label: label || 'Thay đổi gần nhất',
+      snapshot: cloneStateForHistory(appState)
+    });
+    if (undoStack.length > MAX_HISTORY_STEPS) {
+      undoStack.shift();
+    }
+    redoStack = [];
+    updateUndoButtonUi();
+  }
+
+  function clearHistoryStacks() {
+    undoStack = [];
+    redoStack = [];
+    updateUndoButtonUi();
+  }
+
+  function performUndo() {
+    if (undoStack.length === 0) {
+      showToast('Không còn thao tác nào trong lịch sử để hoàn tác.', 'info');
+      return false;
+    }
+    const entry = undoStack.pop();
+    redoStack.push({
+      label: entry.label,
+      snapshot: cloneStateForHistory(appState)
+    });
+    if (redoStack.length > MAX_HISTORY_STEPS) redoStack.shift();
+
+    appState = mergeRawState(entry.snapshot);
+    saveState();
+    syncWhatIfFromStudying(true);
+    renderAllViews();
+    updateUndoButtonUi();
+    showToast(`Đã hoàn tác: ${entry.label} (Ctrl+Y để làm lại).`, 'info');
+    return true;
+  }
+
+  function performRedo() {
+    if (redoStack.length === 0) {
+      showToast('Không còn thao tác nào để làm lại.', 'info');
+      return false;
+    }
+    const entry = redoStack.pop();
+    undoStack.push({
+      label: entry.label,
+      snapshot: cloneStateForHistory(appState)
+    });
+    if (undoStack.length > MAX_HISTORY_STEPS) undoStack.shift();
+
+    appState = mergeRawState(entry.snapshot);
+    saveState();
+    syncWhatIfFromStudying(true);
+    renderAllViews();
+    updateUndoButtonUi();
+    showToast(`Đã làm lại: ${entry.label}.`, 'success');
+    return true;
+  }
+
+  function isEditableElement(el) {
+    if (!el) return false;
+    if (el.isContentEditable) return true;
+    const tag = (el.tagName || '').toUpperCase();
+    if (tag === 'TEXTAREA') return true;
+    if (tag === 'INPUT') {
+      const type = (el.type || 'text').toLowerCase();
+      return !['button', 'submit', 'reset', 'checkbox', 'radio', 'file', 'color', 'range'].includes(type);
+    }
+    return false;
+  }
+
   /* ========================================================================
      4. XỬ LÝ HỌC PHẦN, LỊCH SỬ ĐIỂM, TUẦN HỌC & XUNG ĐỘT TKB
      ======================================================================== */
@@ -1126,6 +1232,7 @@
     const target = stats.gradTarget;
 
     renderProfileSwitcher();
+    renderTodayWidgets();
 
     const heroDesc = document.getElementById('heroDescText');
     if (heroDesc) {
@@ -1857,7 +1964,38 @@
     });
 
     tbody.querySelectorAll('[data-grade-input]').forEach((input) => {
-      input.addEventListener('change', () => handleCourseGradeChange(Number(input.dataset.gradeInput), input.value));
+      const cid = Number(input.dataset.gradeInput);
+      input.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        e.preventDefault();
+        const visibleInputs = Array.from(tbody.querySelectorAll('[data-grade-input]'));
+        const curIdx = visibleInputs.indexOf(input);
+        const step = e.key === 'ArrowUp' ? -1 : 1;
+        const targetEl = visibleInputs[curIdx + step];
+        const targetId = targetEl ? Number(targetEl.dataset.gradeInput) : cid;
+        const rawNow = input.value.trim();
+        const rawOrig = (input.defaultValue || '').trim();
+
+        if (rawNow !== rawOrig) {
+          skipNextGradeChangeId = cid;
+          handleCourseGradeChange(cid, input.value, { focusCourseId: targetId });
+          setTimeout(() => {
+            if (skipNextGradeChangeId === cid) skipNextGradeChangeId = null;
+          }, 0);
+        } else if (targetEl) {
+          targetEl.focus();
+          targetEl.select();
+          targetEl.scrollIntoView({ block: 'nearest' });
+        }
+      });
+
+      input.addEventListener('change', () => {
+        if (skipNextGradeChangeId === cid) {
+          skipNextGradeChangeId = null;
+          return;
+        }
+        handleCourseGradeChange(cid, input.value);
+      });
     });
 
     tbody.querySelectorAll('.js-open-retake').forEach((btn) => {
@@ -1884,6 +2022,7 @@
       sel.addEventListener('change', () => {
         const slotId = Number(sel.dataset.electiveSlot);
         const code = sel.value;
+        pushUndoSnapshot(`Đổi môn ${slotId === 26 ? 'Tự chọn 1' : 'Tự chọn 2'}`);
         appState.electives[slotId] = code;
         const e1 = ELECTIVE_CATALOG.get(appState.electives[26]);
         const e2 = ELECTIVE_CATALOG.get(appState.electives[32]);
@@ -1893,32 +2032,50 @@
         renderAllViews();
         if (code) {
           const picked = ELECTIVE_CATALOG.get(code);
-          showToast(`Đã chọn ${picked.maHP} — ${picked.tenHP} cho ${slotId === 26 ? 'Tự chọn 1' : 'Tự chọn 2'}.`, 'success');
+          showToast(`Đã chọn ${picked.maHP} — ${picked.tenHP} cho ${slotId === 26 ? 'Tự chọn 1' : 'Tự chọn 2'}.`, 'success', { showUndo: true });
         }
       });
     });
   }
 
+  function focusGradeInputById(courseId) {
+    if (!courseId) return;
+    const el = document.querySelector(`#courseTableBody [data-grade-input="${courseId}"]`);
+    if (el) {
+      el.focus();
+      el.select();
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
   function updateCourseStatus(courseId, newStatus) {
+    const course = appState.courses.find((c) => c.id === courseId);
+    if (!course || appState.statuses[courseId] === newStatus) return;
+    pushUndoSnapshot(`Đổi trạng thái ${course.maHP} → ${newStatus}`);
     appState.statuses[courseId] = newStatus;
     saveState();
     syncWhatIfFromStudyingIfDefault();
     renderAllViews();
-    const course = appState.courses.find((c) => c.id === courseId);
-    if (course) showToast(`Đã cập nhật ${course.maHP} sang trạng thái "${newStatus}".`, newStatus === 'Đã qua' ? 'success' : 'info');
+    showToast(`Đã cập nhật ${course.maHP} sang trạng thái "${newStatus}".`, newStatus === 'Đã qua' ? 'success' : 'info', { showUndo: true });
   }
 
-  function handleCourseGradeChange(courseId, rawValue) {
+  function handleCourseGradeChange(courseId, rawValue, options = {}) {
     const trimmed = String(rawValue ?? '').trim();
     const course = appState.courses.find((c) => c.id === courseId);
     if (!course) return;
 
     if (trimmed === '') {
+      if (getEffectiveScore10(courseId) === null) {
+        if (options.focusCourseId) focusGradeInputById(options.focusCourseId);
+        return;
+      }
+      pushUndoSnapshot(`Xóa điểm ${course.maHP}`);
       appState.scores[courseId] = null;
       appState.scoreHistory[courseId] = [];
       saveState();
       renderAllViews();
-      showToast(`Đã xóa điểm môn ${course.maHP}.`, 'info');
+      if (options.focusCourseId) focusGradeInputById(options.focusCourseId);
+      showToast(`Đã xóa điểm môn ${course.maHP}.`, 'info', { showUndo: true });
       return;
     }
 
@@ -1926,10 +2083,14 @@
     if (!Number.isFinite(parsed) || parsed < 0 || parsed > 10) {
       showToast('Điểm hệ 10 phải nằm trong khoảng từ 0.0 đến 10.0.', 'warning');
       renderRoadmap();
+      if (options.focusCourseId) focusGradeInputById(courseId);
       return;
     }
 
     const conv = convertScore10(parsed);
+    const prevScore = getEffectiveScore10(courseId);
+    pushUndoSnapshot(`Sửa điểm ${course.maHP} (${prevScore !== null ? prevScore.toFixed(1) + ' → ' : ''}${conv.score10.toFixed(1)})`);
+
     const hist = getScoreHistory(courseId).slice();
     if (hist.length === 0) {
       hist.push(conv.score10);
@@ -1941,19 +2102,24 @@
     const bestConv = convertScore10(bestScore);
     appState.scores[courseId] = bestScore;
 
+    let toastMsg = '';
+    let toastType = 'success';
     if (bestConv.passed && appState.statuses[courseId] !== 'Đã qua') {
       appState.statuses[courseId] = 'Đã qua';
-      showToast(`${course.maHP}: ${bestConv.score10.toFixed(1)} → Điểm ${bestConv.letter} (${bestConv.gpa4.toFixed(1)}) — Tự chuyển sang "Đã qua"!`, 'success');
+      toastMsg = `${course.maHP}: ${bestConv.score10.toFixed(1)} → Điểm ${bestConv.letter} (${bestConv.gpa4.toFixed(1)}) — Tự chuyển sang "Đã qua"!`;
     } else if (!bestConv.passed) {
       if (appState.statuses[courseId] === 'Đã qua') appState.statuses[courseId] = 'Đang học';
-      showToast(`${course.maHP}: ${bestConv.score10.toFixed(1)} → Điểm F (0.0) — Chưa qua môn, cần học lại.`, 'warning');
+      toastMsg = `${course.maHP}: ${bestConv.score10.toFixed(1)} → Điểm F (0.0) — Chưa qua môn, cần học lại.`;
+      toastType = 'warning';
     } else {
-      showToast(`Đã lưu điểm ${course.maHP}: ${bestConv.score10.toFixed(1)} → ${bestConv.letter} (Hệ 4: ${bestConv.gpa4.toFixed(1)}).`, 'success');
+      toastMsg = `Đã lưu điểm ${course.maHP}: ${bestConv.score10.toFixed(1)} → ${bestConv.letter} (Hệ 4: ${bestConv.gpa4.toFixed(1)}).`;
     }
 
     saveState();
     syncWhatIfFromStudyingIfDefault();
     renderAllViews();
+    if (options.focusCourseId) focusGradeInputById(options.focusCourseId);
+    showToast(toastMsg, toastType, { showUndo: true });
   }
 
   function quickMoveCourseToSummer(courseId, targetSummer = null) {
@@ -1964,11 +2130,12 @@
       const order = SEMESTER_MAP.get(course.hocKy)?.order || 2;
       dest = order <= 3 ? 'Hè Năm 1' : order <= 5 ? 'Hè Năm 2' : 'Hè Năm 3';
     }
+    pushUndoSnapshot(`Chuyển ${course.maHP} sang ${dest}`);
     course.hocKy = dest;
     course.namHoc = SEMESTER_MAP.get(dest)?.namHoc || course.namHoc;
     saveState();
     renderAllViews();
-    showToast(`Đã chuyển ${course.maHP} (${course.tenHP}) sang ${dest}!`, 'success');
+    showToast(`Đã chuyển ${course.maHP} (${course.tenHP}) sang ${dest}!`, 'success', { showUndo: true });
   }
 
   // Modal Học lại / Học cải thiện điểm
@@ -2042,6 +2209,7 @@
       listEl.querySelectorAll('.js-del-attempt').forEach((btn) => {
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.idx);
+          pushUndoSnapshot(`Xóa lần điểm ${idx + 1} môn ${course.maHP}`);
           const updated = getScoreHistory(courseId).filter((_, i) => i !== idx);
           appState.scoreHistory[courseId] = updated;
           appState.scores[courseId] = updated.length > 0 ? Math.max(...updated) : null;
@@ -2051,7 +2219,7 @@
           saveState();
           renderAllViews();
           renderRetakeModalBody(courseId);
-          showToast('Đã xóa lần điểm khỏi lịch sử.', 'info');
+          showToast('Đã xóa lần điểm khỏi lịch sử.', 'info', { showUndo: true });
         });
       });
     }
@@ -2091,16 +2259,18 @@
     if (!course) return;
     if (!window.confirm(`Bạn có chắc muốn xóa học phần "${course.maHP} — ${course.tenHP}" khỏi lộ trình hiện tại?`)) return;
 
+    pushUndoSnapshot(`Xóa học phần ${course.maHP}`);
     appState.courses = appState.courses.filter((c) => c.id !== courseId);
     delete appState.statuses[courseId];
     delete appState.scores[courseId];
     delete appState.scoreHistory[courseId];
     saveState();
     renderAllViews();
-    showToast(`Đã xóa học phần ${course.maHP} khỏi lộ trình.`, 'info');
+    showToast(`Đã xóa học phần ${course.maHP} khỏi lộ trình.`, 'info', { showUndo: true });
   }
 
   function fillSampleKy1Grades() {
+    pushUndoSnapshot('Điền điểm mẫu Kỳ 1');
     Object.entries(SAMPLE_KY1_SCORES).forEach(([idStr, score]) => {
       const id = Number(idStr);
       if (appState.courses.some((c) => c.id === id)) {
@@ -2118,7 +2288,7 @@
     saveState();
     syncWhatIfFromStudying(true);
     renderAllViews();
-    showToast('Đã nạp điểm mẫu Kỳ 1 & chuyển các môn Kỳ 2 sang "Đang học"!', 'success');
+    showToast('Đã nạp điểm mẫu Kỳ 1 & chuyển các môn Kỳ 2 sang "Đang học"!', 'success', { showUndo: true });
   }
 
   function syncFilterInputs() {
@@ -2379,6 +2549,214 @@
      9. RENDER MODULE 4: TKB THEO TUẦN, XUẤT EXCEL (.XLSX) & DEADLINE MÔN
      ======================================================================== */
 
+  function getTodayDayNum(now = new Date()) {
+    const d = now.getDay();
+    return d === 0 ? 8 : d + 1;
+  }
+
+  function formatMinutesSpan(totalMins) {
+    const mins = Math.max(1, Math.round(totalMins));
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h > 0 && m > 0) return `${h} giờ ${m} phút`;
+    if (h > 0) return `${h} giờ`;
+    return `${m} phút`;
+  }
+
+  function getTodayClassStatus(item, now = new Date()) {
+    const nowMins = now.getHours() * 60 + now.getMinutes();
+    const startP = PERIOD_TIMES[item.startPeriod];
+    const endP = PERIOD_TIMES[item.endPeriod];
+    const startM = startP ? parseHHMMToMinutes(startP.start) : 0;
+    const endM = endP ? parseHHMMToMinutes(endP.end) : 0;
+    const roomLabel = item.room ? `Phòng ${item.room}` : 'chưa ghi phòng';
+
+    if (nowMins >= startM && nowMins <= endM) {
+      return {
+        state: 'live',
+        badge: 'Đang học',
+        diffMins: endM - nowMins,
+        countdown: `Đang diễn ra (còn ${formatMinutesSpan(endM - nowMins)} kết thúc) — ${roomLabel}`
+      };
+    }
+    if (nowMins < startM) {
+      const diff = startM - nowMins;
+      return {
+        state: 'upcoming',
+        badge: diff <= 30 ? 'Sắp vào học' : 'Sắp tới',
+        diffMins: diff,
+        countdown: `Còn ${formatMinutesSpan(diff)} nữa vào Tiết ${item.startPeriod} — ${roomLabel}`
+      };
+    }
+    return {
+      state: 'done',
+      badge: 'Đã xong',
+      diffMins: Infinity,
+      countdown: `Đã kết thúc lúc ${endP ? endP.end : '--:--'} — ${roomLabel}`
+    };
+  }
+
+  function getNearestExamBadgeForScheduleItem(ev, now = new Date()) {
+    const codeKey = (ev.maHP || '').trim().toUpperCase();
+    const nameKey = (ev.tenHP || '').trim().toUpperCase();
+    const matched = appState.reminders.filter((r) => {
+      if (r.done) return false;
+      const rc = (r.courseCode || '').trim().toUpperCase();
+      const rn = (r.courseName || '').trim().toUpperCase();
+      return (codeKey && rc === codeKey) || (!codeKey && nameKey && (rc === nameKey || rn === nameKey));
+    });
+    if (matched.length === 0) return null;
+
+    // Ưu tiên lịch thi Giữa kỳ / Cuối kỳ gần nhất; nếu chưa có thì hiển thị hạn bài tập gần nhất
+    const exams = matched.filter((r) => r.type === 'midterm' || r.type === 'final');
+    const pool = (exams.length > 0 ? exams : matched)
+      .slice()
+      .sort((a, b) => new Date(a.dueAt).getTime() - new Date(b.dueAt).getTime());
+    const top = pool[0];
+    const due = new Date(top.dueAt);
+    if (Number.isNaN(due.getTime())) return null;
+
+    const diffMs = due.getTime() - now.getTime();
+    const suffix = top.type === 'midterm' ? 'thi GK' : top.type === 'final' ? 'thi CK' : top.type === 'assignment' ? 'hạn BT' : 'hạn';
+
+    if (diffMs < 0) {
+      return { text: `Đã quá ${suffix}`, cls: 'overdue', title: `${top.title} (${formatDateTimeVi(top.dueAt)})`, count: matched.length };
+    }
+    const totalHours = diffMs / (1000 * 60 * 60);
+    const daysCeil = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+    const isUrgent = diffMs <= 3 * 24 * 60 * 60 * 1000; // <= 3 ngày -> đỏ
+
+    let label = '';
+    if (totalHours < 1) {
+      const mins = Math.max(1, Math.round(diffMs / 60000));
+      label = `Còn ${mins} phút ${suffix}`;
+    } else if (totalHours < 24) {
+      label = `Còn ${Math.ceil(totalHours)} giờ ${suffix}`;
+    } else {
+      label = `Còn ${daysCeil} ngày ${suffix}`;
+    }
+    return {
+      text: label,
+      cls: isUrgent ? 'urgent' : 'normal',
+      title: `${top.title} — ${formatDateTimeVi(top.dueAt)}`,
+      count: matched.length
+    };
+  }
+
+  function renderTodayWidgets(now = new Date()) {
+    const todayNum = getTodayDayNum(now);
+    const todayName = DAY_LABELS[todayNum];
+    const dateStr = now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const clockStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+    const todayItems = appState.timetable
+      .filter((ev) => ev.day === todayNum && isItemActiveInWeek(ev, activeTimetableWeek))
+      .sort((a, b) => a.startPeriod - b.startPeriod);
+
+    let firstUpcomingId = null;
+    const enriched = todayItems.map((ev) => {
+      const status = getTodayClassStatus(ev, now);
+      if (status.state === 'upcoming' && !firstUpcomingId) firstUpcomingId = ev.id;
+      return { ev, status };
+    });
+
+    const buildBodyHtml = (isCompact) => {
+      const headerHtml = `
+        <div class="today-header">
+          <div class="today-title-group">
+            <span class="today-icon-badge"><i data-lucide="calendar-check-2"></i></span>
+            <div>
+              <h2>Hôm nay học gì? (${todayName}, ${dateStr})</h2>
+              <p>${
+                enriched.length > 0
+                  ? `Có <strong>${enriched.length} buổi học</strong> theo lịch hôm nay · Cập nhật lúc ${clockStr}`
+                  : `Không có lớp học trên TKB hôm nay · Cập nhật lúc ${clockStr}`
+              }</p>
+            </div>
+          </div>
+          <div class="today-header-right">
+            <span class="chip chip-blue">${todayName} · ${clockStr}</span>
+            ${
+              isCompact
+                ? `<button type="button" class="btn btn-secondary btn-sm js-today-open-tt">
+                     <i data-lucide="calendar-days"></i><span>Mở TKB</span>
+                   </button>`
+                : `<button type="button" class="btn btn-secondary btn-sm js-today-add-class" data-day="${todayNum}">
+                     <i data-lucide="plus"></i><span>Thêm lịch hôm nay</span>
+                   </button>`
+            }
+          </div>
+        </div>
+      `;
+
+      if (enriched.length === 0) {
+        return `
+          ${headerHtml}
+          <div class="today-empty">
+            <span>Hôm nay (${todayName}) bạn chưa có buổi học nào${appState.timetable.length === 0 ? ' — hãy bấm "Tạo TKB mẫu Kỳ 1" hoặc tự thêm lịch học.' : ' — thời gian lý tưởng để ôn tập hoặc làm đồ án!'}</span>
+            ${
+              appState.timetable.length === 0
+                ? `<button type="button" class="btn btn-primary btn-sm js-today-load-sample">
+                     <i data-lucide="sparkles"></i><span>Tạo TKB mẫu Kỳ 1</span>
+                   </button>`
+                : ''
+            }
+          </div>
+        `;
+      }
+
+      const itemsHtml = enriched
+        .map(({ ev, status }) => {
+          const isNext = ev.id === firstUpcomingId;
+          const cardCls = status.state === 'live' ? 'is-live' : isNext ? 'is-next' : status.state === 'done' ? 'is-done' : '';
+          const timeStr = getPeriodTimeRange(ev.startPeriod, ev.endPeriod);
+          const examBadge = getNearestExamBadgeForScheduleItem(ev, now);
+          return `
+            <div class="today-class-item ${cardCls}">
+              <div class="today-item-top">
+                <span class="today-item-period">Tiết ${ev.startPeriod}–${ev.endPeriod} (${timeStr})</span>
+                <span class="today-state-pill ${status.state}">${status.badge}</span>
+              </div>
+              <div class="today-item-name">${ev.maHP ? `<code>${escapeHtml(ev.maHP)}</code> ` : ''}${escapeHtml(ev.tenHP)}</div>
+              <div class="today-countdown-line">
+                <span>⏱ ${escapeHtml(status.countdown)}</span>
+              </div>
+              ${
+                examBadge
+                  ? `<div><button type="button" class="tt-exam-badge ${examBadge.cls} js-today-exam" data-code="${escapeHtml(ev.maHP || ev.tenHP)}" data-name="${escapeHtml(ev.tenHP)}" title="${escapeHtml(examBadge.title)}"><i data-lucide="alarm-clock"></i><span>${escapeHtml(examBadge.text)}</span></button></div>`
+                  : ''
+              }
+            </div>
+          `;
+        })
+        .join('');
+
+      return `${headerHtml}<div class="today-list">${itemsHtml}</div>`;
+    };
+
+    const bindWidgetActions = (container) => {
+      if (!container) return;
+      container.querySelector('.js-today-open-tt')?.addEventListener('click', () => switchSection('timetable'));
+      container.querySelector('.js-today-add-class')?.addEventListener('click', () => openScheduleModal({ day: todayNum, startPeriod: 1, endPeriod: 3 }));
+      container.querySelector('.js-today-load-sample')?.addEventListener('click', loadSampleKy1Timetable);
+      container.querySelectorAll('.js-today-exam').forEach((btn) => {
+        btn.addEventListener('click', () => openCourseDeadlineModal(btn.dataset.code, btn.dataset.name, 'midterm'));
+      });
+    };
+
+    const ttWidget = document.getElementById('timetableTodayWidget');
+    if (ttWidget) {
+      ttWidget.innerHTML = buildBodyHtml(false);
+      bindWidgetActions(ttWidget);
+    }
+
+    const dashWidget = document.getElementById('dashboardTodayWidget');
+    if (dashWidget) {
+      dashWidget.innerHTML = buildBodyHtml(true);
+      bindWidgetActions(dashWidget);
+    }
+  }
+
   function populateWeekFilterSelect() {
     const sel = document.getElementById('timetableWeekFilter');
     if (!sel) return;
@@ -2391,9 +2769,21 @@
   }
 
   function renderTimetable() {
+    const now = new Date();
+    const todayNum = getTodayDayNum(now);
     const filteredList = appState.timetable.filter((ev) => isItemActiveInWeek(ev, activeTimetableWeek));
     const ttStats = computeTimetableStats(filteredList);
     const allStats = computeTimetableStats(appState.timetable);
+
+    renderTodayWidgets(now);
+
+    // Highlight cột ngày hôm nay trên phần tiêu đề lưới TKB
+    document.querySelectorAll('#timetableGrid thead th[data-day-col]').forEach((th) => {
+      const colDay = Number(th.dataset.dayCol);
+      const isToday = colDay === todayNum;
+      th.classList.toggle('tt-today-col', isToday);
+      th.innerHTML = `${DAY_LABELS[colDay]}${isToday ? '<span class="tt-today-pill">Hôm nay</span>' : ''}`;
+    });
 
     const badge = document.getElementById('ttActiveWeekBadge');
     if (badge) {
@@ -2445,20 +2835,33 @@
         .join(' | ');
     }
 
+    // Xác định tiết sắp học kế tiếp hôm nay để đánh dấu nổi bật trên lưới
+    let nextTodayUpcomingId = null;
+    filteredList
+      .filter((ev) => ev.day === todayNum)
+      .sort((a, b) => a.startPeriod - b.startPeriod)
+      .forEach((ev) => {
+        if (!nextTodayUpcomingId && getTodayClassStatus(ev, now).state === 'upcoming') {
+          nextTodayUpcomingId = ev.id;
+        }
+      });
+
     const tbody = document.getElementById('timetableGridBody');
     const days = [2, 3, 4, 5, 6, 7, 8];
 
     tbody.innerHTML = TIMETABLE_SESSIONS.map((session) => {
       const dayCellsHtml = days
         .map((day) => {
+          const isTodayCol = day === todayNum;
+          const cellCls = `tt-cell${isTodayCol ? ' tt-today-col' : ''}`;
           const items = filteredList
             .filter((item) => item.day === day && item.startPeriod >= session.min && item.startPeriod <= session.max)
             .sort((a, b) => a.startPeriod - b.startPeriod);
 
           if (items.length === 0) {
             return `
-              <td class="tt-cell">
-                <button type="button" class="tt-empty-slot" data-quick-add-day="${day}" data-quick-add-start="${session.min}" title="Thêm lịch vào ${DAY_LABELS[day]} (${session.label})">
+              <td class="${cellCls}" data-day="${day}" data-session="${session.key}">
+                <button type="button" class="tt-empty-slot" data-quick-add-day="${day}" data-quick-add-start="${session.min}" title="Thêm lịch vào ${DAY_LABELS[day]} (${session.label}) hoặc kéo-thả thẻ môn vào đây">
                   + Thêm lịch
                 </button>
               </td>
@@ -2469,13 +2872,33 @@
             .map((ev) => {
               const isConf = allStats.conflictIds.has(ev.id);
               const timeStr = getPeriodTimeRange(ev.startPeriod, ev.endPeriod);
-              const dlCount = getActiveRemindersForCourse(ev.maHP).length;
+              const examBadge = getNearestExamBadgeForScheduleItem(ev, now);
+              const todayState = isTodayCol ? getTodayClassStatus(ev, now) : null;
+              const isLiveNow = todayState && todayState.state === 'live';
+              const isUpcomingNext = ev.id === nextTodayUpcomingId;
+
+              const liveStripHtml = isLiveNow
+                ? `<div class="tt-live-strip live">● Đang học</div>`
+                : isUpcomingNext
+                  ? `<div class="tt-live-strip upcoming">⏱ Còn ${formatMinutesSpan(todayState.diffMins)}</div>`
+                  : '';
+
+              const examBadgeHtml = examBadge
+                ? `<button type="button" class="tt-exam-badge ${examBadge.cls} js-tt-deadline" data-code="${escapeHtml(ev.maHP || ev.tenHP)}" data-name="${escapeHtml(ev.tenHP)}" title="${escapeHtml(examBadge.title)}">
+                     <i data-lucide="alarm-clock"></i><span>${escapeHtml(examBadge.text)}</span>
+                   </button>`
+                : '';
+
               return `
-                <div class="tt-event-card tt-color-${ev.color} ${isConf ? 'tt-conflict' : ''}" data-edit-tt="${ev.id}">
+                <div class="tt-event-card tt-color-${ev.color} ${isConf ? 'tt-conflict' : ''} ${isLiveNow ? 'tt-live-now' : ''} ${isUpcomingNext ? 'tt-upcoming-soon' : ''}" data-edit-tt="${ev.id}" draggable="true" title="Kéo-thả sang ô khác để đổi lịch nhanh">
+                  ${liveStripHtml}
                   <div class="tt-event-top">
                     <span class="tt-event-period">Tiết ${ev.startPeriod}–${ev.endPeriod}</span>
                     <div class="tt-event-actions">
-                      <button type="button" class="tt-mini-btn js-tt-deadline" data-code="${escapeHtml(ev.maHP || ev.tenHP)}" data-name="${escapeHtml(ev.tenHP)}" title="Deadline / Lịch thi (${dlCount})" aria-label="Deadline môn học">
+                      <button type="button" class="tt-mini-btn dup js-tt-dup" data-id="${ev.id}" title="Nhân bản buổi học (đổi thứ / phòng)" aria-label="Nhân bản lịch học">
+                        <i data-lucide="copy"></i>
+                      </button>
+                      <button type="button" class="tt-mini-btn js-tt-deadline" data-code="${escapeHtml(ev.maHP || ev.tenHP)}" data-name="${escapeHtml(ev.tenHP)}" title="Gắn ngày thi GK / CK hoặc Deadline" aria-label="Gắn lịch thi môn học">
                         <i data-lucide="alarm-clock"></i>
                       </button>
                       <button type="button" class="tt-mini-btn js-tt-edit" data-id="${ev.id}" title="Chỉnh sửa" aria-label="Sửa lịch học">
@@ -2487,19 +2910,20 @@
                     </div>
                   </div>
                   <span class="tt-event-weeks">${escapeHtml(formatWeekShort(ev))}</span>
-                  ${ev.maHP ? `<div class="tt-event-code">${escapeHtml(ev.maHP)}${dlCount > 0 ? ` · ⏰${dlCount}` : ''}</div>` : ''}
+                  ${ev.maHP ? `<div class="tt-event-code">${escapeHtml(ev.maHP)}</div>` : ''}
                   <div class="tt-event-name">${escapeHtml(ev.tenHP)}</div>
                   <div class="tt-event-meta">
                     ${timeStr ? `<span>🕒 ${timeStr}</span>` : ''}
                     ${ev.room ? `<span>📍 ${escapeHtml(ev.room)}</span>` : ''}
                     ${ev.lecturer ? `<span>👤 ${escapeHtml(ev.lecturer)}</span>` : ''}
                   </div>
+                  ${examBadgeHtml}
                 </div>
               `;
             })
             .join('');
 
-          return `<td class="tt-cell"><div class="tt-cell-stack">${cardsHtml}</div></td>`;
+          return `<td class="${cellCls}" data-day="${day}" data-session="${session.key}"><div class="tt-cell-stack">${cardsHtml}</div></td>`;
         })
         .join('');
 
@@ -2530,10 +2954,17 @@
       });
     });
 
+    tbody.querySelectorAll('.js-tt-dup').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        duplicateScheduleItem(btn.dataset.id);
+      });
+    });
+
     tbody.querySelectorAll('.js-tt-deadline').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
-        openCourseDeadlineModal(btn.dataset.code, btn.dataset.name);
+        openCourseDeadlineModal(btn.dataset.code, btn.dataset.name, 'midterm');
       });
     });
 
@@ -2557,9 +2988,125 @@
         const item = appState.timetable.find((x) => x.id === card.dataset.editTt);
         if (item) openScheduleModal(item);
       });
+
+      // HTML5 Drag & Drop: Drag Source
+      card.addEventListener('dragstart', (e) => {
+        draggingScheduleId = card.dataset.editTt;
+        card.classList.add('dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', draggingScheduleId);
+        }
+      });
+
+      card.addEventListener('dragend', () => {
+        draggingScheduleId = null;
+        card.classList.remove('dragging');
+        tbody.querySelectorAll('.tt-cell.tt-drop-target').forEach((c) => c.classList.remove('tt-drop-target'));
+      });
+    });
+
+    // HTML5 Drag & Drop: Drop Targets (every Day × Session cell)
+    tbody.querySelectorAll('.tt-cell[data-day][data-session]').forEach((cell) => {
+      cell.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        cell.classList.add('tt-drop-target');
+      });
+
+      cell.addEventListener('dragleave', (e) => {
+        if (!cell.contains(e.relatedTarget)) {
+          cell.classList.remove('tt-drop-target');
+        }
+      });
+
+      cell.addEventListener('drop', (e) => {
+        e.preventDefault();
+        cell.classList.remove('tt-drop-target');
+        const draggedId = draggingScheduleId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+        draggingScheduleId = null;
+        if (!draggedId) return;
+        const targetDay = Number(cell.dataset.day);
+        const targetSessionKey = cell.dataset.session;
+        handleTimetableDrop(draggedId, targetDay, targetSessionKey, cell);
+      });
     });
 
     refreshIcons();
+  }
+
+  function handleTimetableDrop(itemId, targetDay, targetSessionKey, cellEl = null) {
+    const item = appState.timetable.find((x) => x.id === itemId);
+    const targetSession = TIMETABLE_SESSIONS.find((s) => s.key === targetSessionKey);
+    if (!item || !targetSession) return;
+
+    const currentSession = TIMETABLE_SESSIONS.find((s) => item.startPeriod >= s.min && item.startPeriod <= s.max);
+    const duration = Math.max(0, item.endPeriod - item.startPeriod);
+    let newStart = item.startPeriod;
+    let newEnd = item.endPeriod;
+
+    if (!currentSession || currentSession.key !== targetSession.key) {
+      newStart = targetSession.min;
+      newEnd = Math.min(targetSession.max, newStart + duration);
+    }
+
+    if (item.day === targetDay && item.startPeriod === newStart && item.endPeriod === newEnd) {
+      return;
+    }
+
+    const candidate = {
+      day: targetDay,
+      startPeriod: newStart,
+      endPeriod: newEnd,
+      weekMode: item.weekMode,
+      weekStart: item.weekStart,
+      weekEnd: item.weekEnd
+    };
+
+    const conflicts = findConflictsForCandidate(candidate, item.id);
+    if (conflicts.length > 0) {
+      if (cellEl) {
+        cellEl.classList.add('tt-drop-conflict');
+        setTimeout(() => cellEl.classList.remove('tt-drop-conflict'), 900);
+      }
+      const cNames = conflicts.map((c) => `${c.maHP || c.tenHP} (T${c.startPeriod}–${c.endPeriod}, ${formatWeekShort(c)})`).join('; ');
+      showToast(`Không thể chuyển sang ${DAY_LABELS[targetDay]} (T${newStart}–${newEnd}): Trùng với ${cNames}!`, 'error');
+      return;
+    }
+
+    pushUndoSnapshot(`Chuyển lịch ${item.maHP || item.tenHP} sang ${DAY_LABELS[targetDay]} (T${newStart}–${newEnd})`);
+    item.day = targetDay;
+    item.startPeriod = newStart;
+    item.endPeriod = newEnd;
+    saveState();
+    renderTimetable();
+    renderDashboard();
+    renderAiContextSidebar();
+    evaluateAndRenderNotifications(false);
+    showToast(`Đã chuyển "${item.maHP || item.tenHP}" sang ${DAY_LABELS[targetDay]} (Tiết ${newStart}–${newEnd}).`, 'success', { showUndo: true });
+  }
+
+  function duplicateScheduleItem(id) {
+    const src = appState.timetable.find((x) => x.id === id);
+    if (!src) return;
+
+    // Tự tìm thứ tiếp theo chưa bị trùng để gợi ý nhân bản (VD: buổi Thực hành)
+    let suggestedDay = src.day;
+    for (let offset = 1; offset <= 7; offset += 1) {
+      const candidateDay = ((src.day - 2 + offset) % 7) + 2;
+      const conflicts = findConflictsForCandidate({ ...src, day: candidateDay }, '');
+      if (conflicts.length === 0) {
+        suggestedDay = candidateDay;
+        break;
+      }
+    }
+
+    openScheduleModal({
+      ...src,
+      id: '',
+      day: suggestedDay,
+      _isDuplicate: true
+    });
   }
 
   // Xuất Thời khóa biểu ra file Excel (.xlsx) gồm 2 sheet bằng SheetJS
@@ -2712,7 +3259,16 @@
 
   function openScheduleModal(preset = {}) {
     const isEdit = Boolean(preset && preset.id);
-    document.getElementById('scheduleModalTitle').textContent = isEdit ? 'Chỉnh sửa lịch học' : 'Thêm lịch học mới';
+    const isDup = Boolean(preset && preset._isDuplicate);
+    document.getElementById('scheduleModalTitle').textContent = isEdit
+      ? 'Chỉnh sửa lịch học'
+      : isDup
+        ? 'Nhân bản buổi học (Đổi thứ / phòng)'
+        : 'Thêm lịch học mới';
+    const saveBtnSpan = document.querySelector('#saveScheduleBtn span');
+    if (saveBtnSpan) {
+      saveBtnSpan.textContent = isDup ? 'Lưu bản sao vào TKB' : 'Lưu lịch học';
+    }
     document.getElementById('scheduleEditId').value = isEdit ? preset.id : '';
     document.getElementById('deleteScheduleItemBtn').classList.toggle('hidden', !isEdit);
 
@@ -2745,36 +3301,46 @@
   }
 
   function deleteScheduleItem(id) {
+    const target = appState.timetable.find((item) => item.id === id);
+    if (!target) return;
+    pushUndoSnapshot(`Xóa lịch học ${target.maHP || target.tenHP}`);
     appState.timetable = appState.timetable.filter((item) => item.id !== id);
     saveState();
     renderTimetable();
+    renderDashboard();
     renderAiContextSidebar();
     evaluateAndRenderNotifications(false);
-    showToast('Đã xóa lịch học khỏi Thời khóa biểu.', 'info');
+    showToast(`Đã xóa lịch học "${target.maHP || target.tenHP}" khỏi TKB.`, 'info', { showUndo: true });
   }
 
   function loadSampleKy1Timetable() {
+    pushUndoSnapshot('Tạo TKB mẫu Kỳ 1');
     appState.timetable = SAMPLE_KY1_TIMETABLE.map((item) => ({ ...item }));
     activeTimetableWeek = 'all';
     const sel = document.getElementById('timetableWeekFilter');
     if (sel) sel.value = 'all';
     saveState();
     renderTimetable();
+    renderDashboard();
     renderAiContextSidebar();
     evaluateAndRenderNotifications(true);
-    showToast('Đã tạo Thời khóa biểu mẫu Kỳ 1 (6 buổi học theo tuần, 0 trùng lịch)!', 'success');
+    showToast('Đã tạo Thời khóa biểu mẫu Kỳ 1 (6 buổi học theo tuần, 0 trùng lịch)!', 'success', { showUndo: true });
   }
 
   /* ========================================================================
      10. DEADLINE GẮN MÔN HỌC (2 CHIỀU) & SƠ ĐỒ TIÊN QUYẾT & HỒ SƠ ĐA KHÓA
      ======================================================================== */
 
-  function openCourseDeadlineModal(courseCode, courseName) {
+  function openCourseDeadlineModal(courseCode, courseName, defaultType = 'assignment') {
     document.getElementById('cdCourseCode').value = courseCode;
     document.getElementById('cdCourseName').value = courseName;
     document.getElementById('courseDeadlineModalTitle').textContent = `Deadline & Lịch thi: ${courseCode}`;
-    document.getElementById('courseDeadlineSubtitle').textContent = `${courseName} — Tự đồng bộ lên Quả chuông Thông báo`;
+    document.getElementById('courseDeadlineSubtitle').textContent = `${courseName} — Tự đồng bộ lên Quả chuông Thông báo & thẻ TKB`;
     document.getElementById('cdTitleInput').value = '';
+    const typeSel = document.getElementById('cdTypeSelect');
+    if (typeSel && ['assignment', 'midterm', 'final', 'other'].includes(defaultType)) {
+      typeSel.value = defaultType;
+    }
 
     const d = new Date();
     d.setDate(d.getDate() + 3);
@@ -3029,6 +3595,7 @@
     saveState();
     profilesStore.activeProfileId = profileId;
     appState = profilesStore.profiles[profileId].state;
+    clearHistoryStacks();
     activeSemesterTab = 'all';
     searchQuery = '';
     typeFilter = 'all';
@@ -3118,12 +3685,13 @@
   function applyCareerTrack(trackId) {
     const track = CAREER_TRACKS.find((t) => t.id === trackId);
     if (!track) return;
+    pushUndoSnapshot(`Áp dụng định hướng ${track.shortName}`);
     appState.activeTrack = track.id;
     appState.electives[26] = track.defaultElective1;
     appState.electives[32] = track.defaultElective2;
     saveState();
     renderAllViews();
-    showToast(`Đã áp dụng hướng ${track.shortName}: Tự chọn 1 = ${track.defaultElective1}, Tự chọn 2 = ${track.defaultElective2}!`, 'success');
+    showToast(`Đã áp dụng hướng ${track.shortName}: Tự chọn 1 = ${track.defaultElective1}, Tự chọn 2 = ${track.defaultElective2}!`, 'success', { showUndo: true });
   }
 
   function updateApiStatusUi() {
@@ -3544,6 +4112,7 @@ ${activeReminders}`;
 
   function resetAllStudyData() {
     if (!window.confirm(`Khôi phục toàn bộ dữ liệu hồ sơ "${getActiveProfile().name}" về mặc định ban đầu? (API Key và các hồ sơ khác vẫn được giữ nguyên.)`)) return;
+    pushUndoSnapshot('Khôi phục mặc định');
     appState = createDefaultState();
     targetRemainingOverridden = false;
     activeSemesterTab = 'all';
@@ -3557,7 +4126,7 @@ ${activeReminders}`;
     syncWhatIfFromStudying(true);
     renderAllViews();
     initWelcomeMessage();
-    showToast('Đã khôi phục hồ sơ hiện tại về mặc định ban đầu.', 'info');
+    showToast('Đã khôi phục hồ sơ hiện tại về mặc định ban đầu.', 'info', { showUndo: true });
   }
 
   /* ========================================================================
@@ -4040,6 +4609,7 @@ ${activeReminders}`;
   }
 
   function addPersonalReminder(title, dueAt, priority, extras = {}) {
+    pushUndoSnapshot(`Thêm nhắc nhở "${title.trim()}"`);
     const newRem = {
       id: `rem-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       title: title.trim(),
@@ -4055,25 +4625,32 @@ ${activeReminders}`;
     saveState();
     renderRoadmap();
     renderTimetable();
+    renderDashboard();
     evaluateAndRenderNotifications(true);
-    showToast(`Đã tạo nhắc nhở "${newRem.title}" và đồng bộ lên Quả chuông!`, 'success');
+    showToast(`Đã tạo nhắc nhở "${newRem.title}" và đồng bộ lên Quả chuông!`, 'success', { showUndo: true });
   }
 
   function toggleReminderDone(id) {
+    pushUndoSnapshot('Cập nhật trạng thái nhắc nhở');
     appState.reminders = appState.reminders.map((r) => (r.id === id ? { ...r, done: !r.done } : r));
     saveState();
     renderRoadmap();
     renderTimetable();
+    renderDashboard();
     evaluateAndRenderNotifications(false);
   }
 
   function deletePersonalReminder(id) {
+    const found = appState.reminders.find((r) => r.id === id);
+    if (!found) return;
+    pushUndoSnapshot(`Xóa nhắc nhở "${found.title}"`);
     appState.reminders = appState.reminders.filter((r) => r.id !== id);
     saveState();
     renderRoadmap();
     renderTimetable();
+    renderDashboard();
     evaluateAndRenderNotifications(false);
-    showToast('Đã xóa nhắc nhở.', 'info');
+    showToast('Đã xóa nhắc nhở.', 'info', { showUndo: true });
   }
 
   function switchNotifTab(tabName) {
@@ -4165,21 +4742,431 @@ ${activeReminders}`;
     document.getElementById('apiModalBackdrop').classList.add('hidden');
   }
 
-  function showToast(message, type = 'info') {
+  /* ========================================================================
+     13B. COMMAND PALETTE (TÌM KIẾM NHANH TOÀN CỤC — Ctrl+K)
+     ======================================================================== */
+
+  function jumpToCourseRow(courseId) {
+    const course = getResolvedCourses().find((c) => c.id === courseId);
+    if (!course) return;
+    activeSemesterTab = course.hocKy;
+    searchQuery = '';
+    typeFilter = 'all';
+    statusFilter = 'all';
+    syncFilterInputs();
+    switchSection('roadmap');
+
+    setTimeout(() => {
+      const row = document.querySelector(`#courseTableBody tr[data-course-id="${courseId}"]`);
+      if (row) {
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        row.classList.remove('course-row-flash');
+        void row.offsetWidth;
+        row.classList.add('course-row-flash');
+        const gradeEl = row.querySelector('[data-grade-input]');
+        if (gradeEl) {
+          gradeEl.focus();
+          gradeEl.select();
+        }
+      }
+    }, 80);
+  }
+
+  function openTargetGpaGoal(targetGpa) {
+    switchSection('gpa');
+    const val = Number(targetGpa).toFixed(2);
+    const input = document.getElementById('targetCpaInput');
+    if (input) input.value = val;
+    document.querySelectorAll('[data-target-cpa]').forEach((btn) => {
+      btn.classList.toggle('active', Number(btn.dataset.targetCpa).toFixed(2) === val);
+    });
+    renderTargetCpaResult();
+    setTimeout(() => {
+      document.querySelector('.target-cpa-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 80);
+    const label = targetGpa >= 3.6 ? 'Xuất sắc' : targetGpa >= 3.2 ? 'Giỏi' : 'Khá';
+    showToast(`Đã tính mục tiêu tốt nghiệp bằng ${label} (CPA ${val}).`, 'success');
+  }
+
+  function buildCommandItems() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const navItems = [
+      {
+        id: 'nav-dashboard',
+        group: 'Chuyển tab nhanh',
+        icon: 'layout-dashboard',
+        title: 'Mở Tổng quan (Dashboard)',
+        sub: 'KPI tín chỉ, CPA, Checklist tốt nghiệp & Biểu đồ',
+        badge: 'Tab',
+        keywords: 'dashboard tong quan trang chu kpi bieu do dieu kien tot nghiep',
+        action: () => switchSection('dashboard')
+      },
+      {
+        id: 'nav-roadmap',
+        group: 'Chuyển tab nhanh',
+        icon: 'map',
+        title: 'Mở Lộ trình 4 năm & Điểm số',
+        sub: 'Danh sách học phần, Kỳ Hè, nhập điểm & học cải thiện',
+        badge: 'Tab',
+        keywords: 'lo trinh diem so mon hoc ky he hoc lai cai thien roadmap',
+        action: () => switchSection('roadmap')
+      },
+      {
+        id: 'nav-gpa',
+        group: 'Chuyển tab nhanh',
+        icon: 'calculator',
+        title: 'Mở Công cụ tính GPA / CPA',
+        sub: 'Bảng GPA từng học kỳ, giả lập What-if & Mục tiêu tốt nghiệp',
+        badge: 'Tab',
+        keywords: 'gpa cpa tinh diem what if gia lap xep loai',
+        action: () => switchSection('gpa')
+      },
+      {
+        id: 'nav-timetable',
+        group: 'Chuyển tab nhanh',
+        icon: 'calendar-days',
+        title: 'Mở Thời khóa biểu (TKB)',
+        sub: 'Hôm nay học gì, lưới TKB theo tuần, kéo-thả & xuất Excel',
+        badge: 'Tab',
+        keywords: 'mo tkb thoi khoa bieu lich hoc hom nay tuan',
+        action: () => switchSection('timetable')
+      },
+      {
+        id: 'nav-ai',
+        group: 'Chuyển tab nhanh',
+        icon: 'sparkles',
+        title: 'Mở Trợ lý AI & Quy chế học vụ',
+        sub: 'Tư vấn Gemini AI, 3 định hướng nghề nghiệp & quy chế HUSC',
+        badge: 'Tab',
+        keywords: 'ai tro ly gemini chatbot quy che dinh huong',
+        action: () => switchSection('ai-handbook')
+      }
+    ];
+
+    const quickCommands = [
+      {
+        id: 'cmd-target-gioi',
+        group: 'Lệnh nhanh',
+        icon: 'target',
+        title: 'Tính mục tiêu bằng Giỏi (CPA 3.20)',
+        sub: 'Tính điểm tối thiểu cần đạt cho các tín chỉ còn lại',
+        badge: 'GPA',
+        keywords: 'tinh muc tieu gioi bang gioi 3.2 3.20 cpa',
+        action: () => openTargetGpaGoal(3.2)
+      },
+      {
+        id: 'cmd-target-xuatsac',
+        group: 'Lệnh nhanh',
+        icon: 'award',
+        title: 'Tính mục tiêu bằng Xuất sắc (CPA 3.60)',
+        sub: 'Tính điểm tối thiểu cần đạt cho bằng Xuất sắc',
+        badge: 'GPA',
+        keywords: 'tinh muc tieu xuat sac bang xuat sac 3.6 3.60 cpa',
+        action: () => openTargetGpaGoal(3.6)
+      },
+      {
+        id: 'cmd-target-kha',
+        group: 'Lệnh nhanh',
+        icon: 'check-circle-2',
+        title: 'Tính mục tiêu bằng Khá (CPA 2.50)',
+        sub: 'Tính điểm tối thiểu cần đạt cho bằng Khá',
+        badge: 'GPA',
+        keywords: 'tinh muc tieu kha bang kha 2.5 2.50 cpa',
+        action: () => openTargetGpaGoal(2.5)
+      },
+      {
+        id: 'cmd-export-xlsx',
+        group: 'Lệnh nhanh',
+        icon: 'file-spreadsheet',
+        title: 'Xuất Thời khóa biểu ra Excel (.xlsx)',
+        sub: 'Tải file Thoi_khoa_bieu_HUSC.xlsx gồm 2 sheet chi tiết',
+        badge: 'Excel',
+        keywords: 'xuat excel xlsx tai tkb thoi khoa bieu',
+        action: () => exportTimetableToXlsx()
+      },
+      {
+        id: 'cmd-toggle-theme',
+        group: 'Lệnh nhanh',
+        icon: isDark ? 'sun' : 'moon',
+        title: isDark ? 'Đổi sang giao diện Light Mode (Sáng)' : 'Đổi sang giao diện Dark Mode (Tối)',
+        sub: 'Chuyển đổi nhanh chế độ hiển thị Sáng / Tối',
+        badge: 'Theme',
+        keywords: 'doi dark mode light mode giao dien toi sang theme',
+        action: () => applyTheme(isDark ? 'light' : 'dark')
+      },
+      {
+        id: 'cmd-prereq-map',
+        group: 'Lệnh nhanh',
+        icon: 'network',
+        title: 'Mở Sơ đồ Tiên quyết (Prerequisite Map)',
+        sub: 'Xem cây phụ thuộc các học phần cốt lõi CNTT HUSC',
+        badge: 'Sơ đồ',
+        keywords: 'so do tien quyet phu thuoc cay mon hoc',
+        action: () => openPrereqMapModal()
+      },
+      {
+        id: 'cmd-add-schedule',
+        group: 'Lệnh nhanh',
+        icon: 'calendar-plus',
+        title: 'Thêm lịch học mới vào Thời khóa biểu',
+        sub: 'Mở hộp thoại thêm buổi học kèm chọn phạm vi tuần',
+        badge: 'TKB',
+        keywords: 'them lich hoc moi tkb',
+        action: () => { switchSection('timetable'); openScheduleModal(); }
+      },
+      {
+        id: 'cmd-sample-tkb',
+        group: 'Lệnh nhanh',
+        icon: 'sparkles',
+        title: 'Tạo Thời khóa biểu mẫu Kỳ 1',
+        sub: 'Nạp nhanh 6 buổi học mẫu có đủ tuần chẵn / lẻ / khoảng tuần',
+        badge: 'TKB',
+        keywords: 'tao tkb mau ky 1 thoi khoa bieu mau',
+        action: () => { switchSection('timetable'); loadSampleKy1Timetable(); }
+      },
+      {
+        id: 'cmd-add-course',
+        group: 'Lệnh nhanh',
+        icon: 'book-plus',
+        title: 'Thêm học phần mới vào lộ trình',
+        sub: 'Tùy chỉnh chương trình đào tạo theo khóa / chuyên ngành',
+        badge: 'Lộ trình',
+        keywords: 'them hoc phan moi tao mon hoc',
+        action: () => { switchSection('roadmap'); openCourseModal(null); }
+      },
+      {
+        id: 'cmd-open-api',
+        group: 'Lệnh nhanh',
+        icon: 'key-round',
+        title: 'Cài đặt Gemini API Key',
+        sub: 'Nhập / xóa khóa API cá nhân hoặc chọn mô hình Gemini',
+        badge: 'AI',
+        keywords: 'cai dat gemini api key khoa ai',
+        action: () => openApiModal()
+      },
+      {
+        id: 'cmd-open-notif',
+        group: 'Lệnh nhanh',
+        icon: 'bell',
+        title: 'Mở Trung tâm Thông báo & Nhắc nhở',
+        sub: 'Xem lịch học hôm nay, cảnh báo học vụ & deadline thi',
+        badge: 'Chuông',
+        keywords: 'thong bao nhac nho chuong deadline lich thi',
+        action: () => openNotifDropdown()
+      },
+      {
+        id: 'cmd-export-json',
+        group: 'Lệnh nhanh',
+        icon: 'download',
+        title: 'Xuất tệp sao lưu dữ liệu (.json)',
+        sub: 'Sao lưu toàn bộ hồ sơ học tập, điểm số và TKB',
+        badge: 'Backup',
+        keywords: 'xuat sao luu json backup du lieu',
+        action: () => exportBackupJson()
+      }
+    ];
+
+    if (undoStack.length > 0) {
+      quickCommands.unshift({
+        id: 'cmd-undo',
+        group: 'Lệnh nhanh',
+        icon: 'undo-2',
+        title: `Hoàn tác: ${undoStack[undoStack.length - 1].label}`,
+        sub: 'Khôi phục trạng thái ngay trước đó (Ctrl+Z)',
+        badge: 'Ctrl+Z',
+        keywords: 'hoan tac undo quay lai ctrl z',
+        action: () => performUndo()
+      });
+    }
+    if (redoStack.length > 0) {
+      quickCommands.unshift({
+        id: 'cmd-redo',
+        group: 'Lệnh nhanh',
+        icon: 'redo-2',
+        title: `Làm lại: ${redoStack[redoStack.length - 1].label}`,
+        sub: 'Áp dụng lại bước vừa hoàn tác (Ctrl+Y)',
+        badge: 'Ctrl+Y',
+        keywords: 'lam lai redo ctrl y',
+        action: () => performRedo()
+      });
+    }
+
+    const courseItems = getResolvedCourses().map((c) => {
+      const scoreInfo = c.diemHe10 !== null && c.gradeInfo ? ` · Điểm ${c.diemHe10.toFixed(1)} (${c.gradeInfo.letter})` : '';
+      return {
+        id: `course-${c.id}`,
+        group: 'Học phần',
+        icon: 'book-open',
+        title: `${c.maHP} — ${c.tenHP}`,
+        sub: `${c.hocKy} (${c.namHoc}) · ${c.soTC} TC · ${c.trangThai}${scoreInfo}`,
+        badge: c.hocKy,
+        keywords: `${c.maHP} ${c.tenHP} ${c.hocKy} ${c.loaiHP} ${c.trangThai}`,
+        action: () => jumpToCourseRow(c.id)
+      };
+    });
+
+    return [...quickCommands, ...navItems, ...courseItems];
+  }
+
+  function renderCmdPaletteResults(rawQuery = '') {
+    const container = document.getElementById('cmdPaletteResults');
+    const metaEl = document.getElementById('cmdPaletteMeta');
+    if (!container) return;
+
+    const q = normalizeVietnamese(rawQuery.trim());
+    const allItems = buildCommandItems();
+
+    let filtered = [];
+    if (!q) {
+      // Hiển thị gọn: 6 lệnh nhanh nổi bật + 5 tab + 5 môn đầu (ưu tiên môn đang học)
+      const cmds = allItems.filter((x) => x.group === 'Lệnh nhanh').slice(0, 6);
+      const navs = allItems.filter((x) => x.group === 'Chuyển tab nhanh');
+      const courses = allItems.filter((x) => x.group === 'Học phần').slice(0, 6);
+      filtered = [...cmds, ...navs, ...courses];
+    } else {
+      const tokens = q.split(/\s+/).filter(Boolean);
+      filtered = allItems
+        .map((item) => {
+          const hay = normalizeVietnamese(`${item.title} ${item.sub} ${item.keywords}`);
+          const matchesAll = tokens.every((tok) => hay.includes(tok));
+          if (!matchesAll) return null;
+          let score = 0;
+          const titleNorm = normalizeVietnamese(item.title);
+          if (titleNorm.startsWith(q)) score += 100;
+          else if (titleNorm.includes(q)) score += 60;
+          if (item.group === 'Lệnh nhanh') score += 18;
+          else if (item.group === 'Chuyển tab nhanh') score += 14;
+          else score += 10;
+          return { item, score };
+        })
+        .filter(Boolean)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 18)
+        .map((x) => x.item);
+    }
+
+    cmdPaletteItems = filtered;
+    cmdSelectedIndex = 0;
+    if (metaEl) {
+      metaEl.textContent = q ? `Tìm thấy ${filtered.length} kết quả` : `Gợi ý nhanh · ${allItems.length} mục`;
+    }
+
+    if (filtered.length === 0) {
+      container.innerHTML = `<div class="cmd-empty">Không tìm thấy học phần hoặc lệnh phù hợp với "<strong>${escapeHtml(rawQuery)}</strong>". Thử gõ mã môn (VD: <code>TIN3084</code>), <code>mở TKB</code>, <code>xuất Excel</code> hoặc <code>Dark Mode</code>.</div>`;
+      return;
+    }
+
+    let html = '';
+    let lastGroup = '';
+    filtered.forEach((item, idx) => {
+      if (item.group !== lastGroup) {
+        html += `<div class="cmd-group-label">${escapeHtml(item.group)}</div>`;
+        lastGroup = item.group;
+      }
+      html += `
+        <button type="button" class="cmd-item ${idx === 0 ? 'active' : ''}" data-cmd-idx="${idx}" role="option" aria-selected="${idx === 0 ? 'true' : 'false'}">
+          <span class="cmd-item-icon"><i data-lucide="${item.icon}"></i></span>
+          <span class="cmd-item-text">
+            <div class="cmd-item-title">${escapeHtml(item.title)}</div>
+            <div class="cmd-item-sub">${escapeHtml(item.sub)}</div>
+          </span>
+          <span class="cmd-item-badge">${escapeHtml(item.badge)}</span>
+        </button>
+      `;
+    });
+
+    container.innerHTML = html;
+    container.querySelectorAll('.cmd-item').forEach((btn) => {
+      const idx = Number(btn.dataset.cmdIdx);
+      btn.addEventListener('mouseenter', () => setCmdActiveIndex(idx, false));
+      btn.addEventListener('click', () => executeCmdAtIndex(idx));
+    });
+    refreshIcons();
+  }
+
+  function setCmdActiveIndex(newIdx, shouldScroll = true) {
+    if (cmdPaletteItems.length === 0) return;
+    cmdSelectedIndex = ((newIdx % cmdPaletteItems.length) + cmdPaletteItems.length) % cmdPaletteItems.length;
+    const container = document.getElementById('cmdPaletteResults');
+    if (!container) return;
+    container.querySelectorAll('.cmd-item').forEach((el) => {
+      const isAct = Number(el.dataset.cmdIdx) === cmdSelectedIndex;
+      el.classList.toggle('active', isAct);
+      el.setAttribute('aria-selected', String(isAct));
+      if (isAct && shouldScroll) {
+        el.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
+  function executeCmdAtIndex(idx) {
+    const item = cmdPaletteItems[idx];
+    if (!item) return;
+    closeCmdPalette();
+    try {
+      item.action();
+    } catch {
+      showToast('Không thể thực thi lệnh này.', 'error');
+    }
+  }
+
+  function openCmdPalette() {
+    closeNotifDropdown();
+    const backdrop = document.getElementById('cmdPaletteBackdrop');
+    const input = document.getElementById('cmdPaletteInput');
+    if (!backdrop || !input) return;
+    cmdPaletteOpen = true;
+    backdrop.classList.remove('hidden');
+    input.value = '';
+    renderCmdPaletteResults('');
+    setTimeout(() => input.focus(), 20);
+  }
+
+  function closeCmdPalette() {
+    const backdrop = document.getElementById('cmdPaletteBackdrop');
+    if (!backdrop) return;
+    cmdPaletteOpen = false;
+    backdrop.classList.add('hidden');
+  }
+
+  function toggleCmdPalette() {
+    if (cmdPaletteOpen) closeCmdPalette();
+    else openCmdPalette();
+  }
+
+  function showToast(message, type = 'info', options = {}) {
     const container = document.getElementById('toastContainer');
     const iconMap = { success: 'check-circle-2', info: 'info', warning: 'alert-triangle', error: 'x-circle' };
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
-    toast.innerHTML = `<i data-lucide="${iconMap[type] || 'info'}"></i><span>${escapeHtml(message)}</span>`;
-    container.appendChild(toast);
-    refreshIcons();
 
-    setTimeout(() => {
+    const canUndo = Boolean(options.showUndo && undoStack.length > 0);
+    const duration = options.duration || (canUndo ? 5500 : 3400);
+
+    toast.innerHTML = `
+      <i data-lucide="${iconMap[type] || 'info'}"></i>
+      <span class="toast-msg">${escapeHtml(message)}</span>
+      ${canUndo ? '<button type="button" class="toast-undo-btn">Hoàn tác</button>' : ''}
+    `;
+
+    const dismiss = () => {
+      if (!toast.isConnected) return;
       toast.style.opacity = '0';
       toast.style.transform = 'translateY(8px)';
       toast.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
       setTimeout(() => toast.remove(), 260);
-    }, 3400);
+    };
+
+    if (canUndo) {
+      toast.querySelector('.toast-undo-btn')?.addEventListener('click', () => {
+        dismiss();
+        performUndo();
+      });
+    }
+
+    container.appendChild(toast);
+    refreshIcons();
+    setTimeout(dismiss, duration);
   }
 
   function renderAllViews() {
@@ -4204,9 +5191,31 @@ ${activeReminders}`;
     document.querySelectorAll('[data-jump-section]').forEach((btn) => btn.addEventListener('click', () => switchSection(btn.dataset.jumpSection)));
     document.querySelector('.brand')?.addEventListener('click', (e) => { e.preventDefault(); switchSection('dashboard'); });
 
-    // Theme
+    // Theme, Command Palette & Undo
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
       applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+    document.getElementById('openCmdPaletteBtn').addEventListener('click', openCmdPalette);
+    document.getElementById('headerUndoBtn').addEventListener('click', performUndo);
+
+    const cmdBackdrop = document.getElementById('cmdPaletteBackdrop');
+    const cmdInput = document.getElementById('cmdPaletteInput');
+    cmdBackdrop.addEventListener('click', (e) => { if (e.target === cmdBackdrop) closeCmdPalette(); });
+    cmdInput.addEventListener('input', (e) => renderCmdPaletteResults(e.target.value));
+    cmdInput.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setCmdActiveIndex(cmdSelectedIndex + 1, true);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setCmdActiveIndex(cmdSelectedIndex - 1, true);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        executeCmdAtIndex(cmdSelectedIndex);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeCmdPalette();
+      }
     });
 
     // Profile / Cohort Switcher
@@ -4237,6 +5246,7 @@ ${activeReminders}`;
 
     // Graduation Checklist events
     document.getElementById('chkGdtc').addEventListener('change', (e) => {
+      pushUndoSnapshot('Cập nhật điều kiện GDTC');
       appState.gradChecklist.gdtc = e.target.checked;
       saveState();
       renderDashboard();
@@ -4244,6 +5254,7 @@ ${activeReminders}`;
       showToast(`GDTC: ${e.target.checked ? 'Đã hoàn thành' : 'Chưa hoàn thành'}.`, e.target.checked ? 'success' : 'info');
     });
     document.getElementById('chkGdqp').addEventListener('change', (e) => {
+      pushUndoSnapshot('Cập nhật điều kiện GDQP-AN');
       appState.gradChecklist.gdqp = e.target.checked;
       saveState();
       renderDashboard();
@@ -4251,6 +5262,7 @@ ${activeReminders}`;
       showToast(`GDQP-AN: ${e.target.checked ? 'Đã hoàn thành' : 'Chưa hoàn thành'}.`, e.target.checked ? 'success' : 'info');
     });
     document.getElementById('chkEnglish').addEventListener('change', (e) => {
+      pushUndoSnapshot('Cập nhật chuẩn Ngoại ngữ');
       appState.gradChecklist.english = e.target.checked;
       saveState();
       renderDashboard();
@@ -4263,12 +5275,14 @@ ${activeReminders}`;
       showToast('Đã lưu ghi chú chứng chỉ Ngoại ngữ.', 'info');
     });
     document.getElementById('chkDrl').addEventListener('change', (e) => {
+      pushUndoSnapshot('Cập nhật Điểm rèn luyện');
       appState.gradChecklist.drlPassed = e.target.checked;
       saveState();
       renderDashboard();
       renderAiContextSidebar();
     });
     document.getElementById('drlScoreInput').addEventListener('change', (e) => {
+      pushUndoSnapshot('Cập nhật Điểm rèn luyện');
       const val = e.target.value.trim();
       if (val === '') {
         appState.gradChecklist.drlScore = null;
@@ -4391,6 +5405,7 @@ ${activeReminders}`;
       const ghiChu = document.getElementById('courseNoteInput').value.trim();
 
       if (editId) {
+        pushUndoSnapshot(`Sửa học phần ${maHP}`);
         const idNum = Number(editId);
         const target = appState.courses.find((c) => c.id === idNum);
         if (target) {
@@ -4402,15 +5417,16 @@ ${activeReminders}`;
           target.loaiHP = loaiHP;
           target.ghiChu = ghiChu;
         }
-        showToast(`Đã cập nhật học phần ${maHP} (${tenHP}).`, 'success');
+        showToast(`Đã cập nhật học phần ${maHP} (${tenHP}).`, 'success', { showUndo: true });
       } else {
+        pushUndoSnapshot(`Thêm học phần ${maHP}`);
         const maxId = appState.courses.reduce((m, c) => Math.max(m, Number(c.id) || 0), 100);
         const newId = maxId + 1;
         appState.courses.push({ id: newId, namHoc, hocKy, maHP, tenHP, loaiHP, soTC, trangThai: 'Chưa học', ghiChu });
         appState.statuses[newId] = 'Chưa học';
         appState.scores[newId] = null;
         appState.scoreHistory[newId] = [];
-        showToast(`Đã thêm học phần mới ${maHP} (${soTC} TC) vào ${hocKy}!`, 'success');
+        showToast(`Đã thêm học phần mới ${maHP} (${soTC} TC) vào ${hocKy}!`, 'success', { showUndo: true });
       }
       saveState();
       closeCourseModal();
@@ -4428,6 +5444,8 @@ ${activeReminders}`;
       if (!courseId || !Number.isFinite(val) || val < 0 || val > 10) return;
 
       const conv = convertScore10(val);
+      const targetCourse = appState.courses.find((c) => c.id === courseId);
+      pushUndoSnapshot(`Thêm điểm cải thiện ${targetCourse ? targetCourse.maHP : ''}`);
       const hist = getScoreHistory(courseId).slice();
       hist.push(conv.score10);
       appState.scoreHistory[courseId] = hist;
@@ -4439,7 +5457,7 @@ ${activeReminders}`;
       document.getElementById('retakeNewScoreInput').value = '';
       renderAllViews();
       renderRetakeModalBody(courseId);
-      showToast(`Đã thêm điểm lần ${hist.length}: ${conv.score10.toFixed(1)} (${conv.letter}). CPA dùng điểm cao nhất: ${best.toFixed(1)}!`, 'success');
+      showToast(`Đã thêm điểm lần ${hist.length}: ${conv.score10.toFixed(1)} (${conv.letter}). CPA dùng điểm cao nhất: ${best.toFixed(1)}!`, 'success', { showUndo: true });
     });
 
     // Course Deadline Modal (2-way sync with Header Bell)
@@ -4476,20 +5494,22 @@ ${activeReminders}`;
 
     document.getElementById('markSemesterPassedBtn').addEventListener('click', () => {
       if (activeSemesterTab === 'all') return;
+      pushUndoSnapshot(`Đánh dấu cả ${activeSemesterTab} Đã qua`);
       appState.courses.forEach((c) => { if (c.hocKy === activeSemesterTab) appState.statuses[c.id] = 'Đã qua'; });
       saveState();
       renderAllViews();
-      showToast(`Đã đánh dấu toàn bộ học phần ${activeSemesterTab} là "Đã qua"!`, 'success');
+      showToast(`Đã đánh dấu toàn bộ học phần ${activeSemesterTab} là "Đã qua"!`, 'success', { showUndo: true });
     });
 
     document.querySelectorAll('[data-capstone]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const mode = btn.dataset.capstone;
-        if (mode !== 'thesis' && mode !== 'topics') return;
+        if ((mode !== 'thesis' && mode !== 'topics') || appState.capstoneMode === mode) return;
+        pushUndoSnapshot('Đổi phương án tốt nghiệp Kỳ 8');
         appState.capstoneMode = mode;
         saveState();
         renderAllViews();
-        showToast(mode === 'thesis' ? 'Kỳ 8: Khóa luận tốt nghiệp (TIN4019 — 10 TC).' : 'Kỳ 8: 3 Chuyên đề tốt nghiệp (10 TC).', 'info');
+        showToast(mode === 'thesis' ? 'Kỳ 8: Khóa luận tốt nghiệp (TIN4019 — 10 TC).' : 'Kỳ 8: 3 Chuyên đề tốt nghiệp (10 TC).', 'info', { showUndo: true });
       });
     });
 
@@ -4542,12 +5562,14 @@ ${activeReminders}`;
     document.getElementById('clearTimetableBtn').addEventListener('click', () => {
       if (appState.timetable.length === 0) return;
       if (!window.confirm('Xóa toàn bộ Thời khóa biểu hiện tại?')) return;
+      pushUndoSnapshot('Xóa toàn bộ TKB');
       appState.timetable = [];
       saveState();
       renderTimetable();
+      renderDashboard();
       renderAiContextSidebar();
       evaluateAndRenderNotifications(false);
-      showToast('Đã xóa toàn bộ Thời khóa biểu.', 'info');
+      showToast('Đã xóa toàn bộ Thời khóa biểu.', 'info', { showUndo: true });
     });
 
     document.getElementById('closeScheduleModalBtn').addEventListener('click', closeScheduleModal);
@@ -4613,15 +5635,18 @@ ${activeReminders}`;
       };
 
       if (editId) {
+        pushUndoSnapshot(`Sửa lịch học ${entry.maHP || entry.tenHP}`);
         appState.timetable = appState.timetable.map((item) => (item.id === editId ? entry : item));
-        showToast(`Đã cập nhật lịch học "${entry.tenHP}" (${formatWeekScope(entry)}).`, 'success');
+        showToast(`Đã cập nhật lịch học "${entry.tenHP}" (${formatWeekScope(entry)}).`, 'success', { showUndo: true });
       } else {
+        pushUndoSnapshot(`Thêm lịch học ${entry.maHP || entry.tenHP}`);
         appState.timetable.push(entry);
-        showToast(`Đã thêm "${entry.tenHP}" vào ${DAY_LABELS[entry.day]} (T${entry.startPeriod}–${entry.endPeriod}, ${formatWeekScope(entry)}).`, 'success');
+        showToast(`Đã thêm "${entry.tenHP}" vào ${DAY_LABELS[entry.day]} (T${entry.startPeriod}–${entry.endPeriod}, ${formatWeekScope(entry)}).`, 'success', { showUndo: true });
       }
       saveState();
       closeScheduleModal();
       renderTimetable();
+      renderDashboard();
       renderAiContextSidebar();
       evaluateAndRenderNotifications(true);
     });
@@ -4635,7 +5660,11 @@ ${activeReminders}`;
     document.getElementById('apiModalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'apiModalBackdrop') closeApiModal(); });
 
     document.addEventListener('keydown', (e) => {
+      const keyLower = (e.key || '').toLowerCase();
+      const mod = e.ctrlKey || e.metaKey;
+
       if (e.key === 'Escape') {
+        closeCmdPalette();
         closeApiModal();
         closeScheduleModal();
         closeNotifDropdown();
@@ -4644,6 +5673,34 @@ ${activeReminders}`;
         closePrereqMapModal();
         closeCourseModal();
         closeProfileModal();
+        return;
+      }
+
+      // Command Palette: Ctrl+K (không xung đột khi đang gõ trong ô chat AI hoặc ô nhập/tìm kiếm khác)
+      if (mod && keyLower === 'k') {
+        if (cmdPaletteOpen && document.activeElement === cmdInput) {
+          e.preventDefault();
+          closeCmdPalette();
+          return;
+        }
+        if (isEditableElement(document.activeElement)) return;
+        e.preventDefault();
+        toggleCmdPalette();
+        return;
+      }
+
+      // Undo: Ctrl+Z / Redo: Ctrl+Y hoặc Ctrl+Shift+Z (không xung đột khi đang gõ văn bản)
+      if (mod && keyLower === 'z' && !e.shiftKey) {
+        if (isEditableElement(document.activeElement)) return;
+        e.preventDefault();
+        performUndo();
+        return;
+      }
+
+      if (mod && (keyLower === 'y' || (keyLower === 'z' && e.shiftKey))) {
+        if (isEditableElement(document.activeElement)) return;
+        e.preventDefault();
+        performRedo();
       }
     });
 
@@ -4692,12 +5749,17 @@ ${activeReminders}`;
   function bootstrap() {
     initTheme();
     bindEvents();
+    updateUndoButtonUi();
     syncWhatIfFromStudying(true);
     renderAllViews();
     initWelcomeMessage();
 
     if (notifTickerId) clearInterval(notifTickerId);
-    notifTickerId = setInterval(() => evaluateAndRenderNotifications(true), 60000);
+    notifTickerId = setInterval(() => {
+      renderTodayWidgets();
+      if (currentSection === 'timetable') renderTimetable();
+      evaluateAndRenderNotifications(true);
+    }, 30000);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootstrap);
