@@ -11,13 +11,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Chart.js, SheetJS (.xlsx) & Lucide Icons via CDN -->
+  <!-- Chart.js, SheetJS (.xlsx), LZ-String, QRCodeJS & Lucide Icons via CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js" defer></script>
   <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=20261215-6" />
+  <link rel="stylesheet" href="style.css?v=20261215-7" />
 </head>
 <body>
   <!-- ======================== HEADER ======================== -->
@@ -198,6 +200,10 @@
           <input type="file" id="importFileInput" accept=".json,application/json" hidden />
         </div>
 
+        <button type="button" class="btn btn-icon btn-privacy" id="privacyToggleBtn" aria-pressed="false" aria-label="Ẩn/Hiện điểm số (Privacy Blur)" title="Ẩn/Hiện điểm số (Privacy Blur)">
+          <i data-lucide="eye"></i>
+        </button>
+
         <button type="button" class="btn btn-icon" id="themeToggleBtn" aria-label="Chuyển chế độ Sáng / Tối" title="Chuyển chế độ Sáng / Tối">
           <i data-lucide="moon"></i>
         </button>
@@ -231,6 +237,27 @@
 
   <!-- ======================== MAIN CONTENT ======================== -->
   <main class="main-content container">
+
+    <!-- Shared Data Safe Preview Banner (when viewing a #share=... link without overwriting) -->
+    <div class="share-preview-banner hidden" id="sharePreviewBanner" role="status">
+      <div class="share-preview-left">
+        <span class="share-preview-icon"><i data-lucide="eye"></i></span>
+        <div>
+          <strong id="sharePreviewTitle">Đang xem thử dữ liệu được chia sẻ</strong>
+          <p id="sharePreviewDesc">Dữ liệu gốc của bạn vẫn được bảo toàn an toàn trong trình duyệt.</p>
+        </div>
+      </div>
+      <div class="share-preview-actions">
+        <button type="button" class="btn btn-primary btn-sm" id="applyPreviewToLocalBtn">
+          <i data-lucide="download"></i>
+          <span>Nhập đè vào dữ liệu của tôi</span>
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="exitSharePreviewBtn">
+          <i data-lucide="undo-2"></i>
+          <span>Thoát xem thử</span>
+        </button>
+      </div>
+    </div>
 
     <!-- ==================== MODULE 1: DASHBOARD ==================== -->
     <section id="section-dashboard" class="app-section active" aria-labelledby="dashboardHeading">
@@ -303,10 +330,10 @@
             <span class="kpi-icon"><i data-lucide="trending-up"></i></span>
           </div>
           <div class="kpi-value-row">
-            <span class="kpi-value" id="kpiCpa4">--</span>
-            <span class="rank-pill rank-none" id="kpiRankBadge">Chưa có điểm</span>
+            <span class="kpi-value privacy-sensitive" id="kpiCpa4">--</span>
+            <span class="rank-pill rank-none privacy-sensitive" id="kpiRankBadge">Chưa có điểm</span>
           </div>
-          <p class="kpi-sub" id="kpiCpa10Sub">Hệ 10: -- &middot; Nhập điểm ở Lộ trình</p>
+          <p class="kpi-sub privacy-sensitive" id="kpiCpa10Sub">Hệ 10: -- &middot; Nhập điểm ở Lộ trình</p>
         </article>
       </div>
 
@@ -418,10 +445,10 @@
               <input type="checkbox" id="chkDrl" class="grad-checkbox" />
               <div style="flex:1;min-width:0;">
                 <h4>4. Điểm rèn luyện toàn khóa</h4>
-                <p id="drlRankText">Nhập điểm rèn luyện TB (0–100) để tự xếp loại</p>
+                <p id="drlRankText" class="privacy-sensitive">Nhập điểm rèn luyện TB (0–100) để tự xếp loại</p>
                 <div class="drl-input-row">
-                  <input type="number" id="drlScoreInput" class="check-inline-input" min="0" max="100" step="1" placeholder="VD: 85" style="max-width:110px;" />
-                  <span class="rank-pill rank-none" id="drlRankBadge">Chưa nhập</span>
+                  <input type="number" id="drlScoreInput" class="check-inline-input privacy-sensitive" min="0" max="100" step="1" placeholder="VD: 85" style="max-width:110px;" />
+                  <span class="rank-pill rank-none privacy-sensitive" id="drlRankBadge">Chưa nhập</span>
                 </div>
               </div>
             </div>
@@ -498,10 +525,10 @@
               <h2 class="card-title">Xu hướng biến động GPA qua các học kỳ</h2>
               <p class="card-subtitle">Biểu đồ đường theo thang điểm Hệ 4 (ngưỡng Giỏi 3.2 &middot; Đạt 2.0)</p>
             </div>
-            <span class="chip chip-emerald" id="gpaChartChip">Chưa có điểm</span>
+            <span class="chip chip-emerald privacy-sensitive" id="gpaChartChip">Chưa có điểm</span>
           </div>
           <div class="chart-wrapper gpa-chart-wrap">
-            <canvas id="gpaTrendChart" aria-label="Biểu đồ đường xu hướng GPA qua các học kỳ"></canvas>
+            <canvas id="gpaTrendChart" class="privacy-sensitive" aria-label="Biểu đồ đường xu hướng GPA qua các học kỳ"></canvas>
             <div class="chart-empty-overlay" id="gpaChartEmptyHint">
               <i data-lucide="line-chart"></i>
               <p>Chưa có dữ liệu điểm số. Hãy nhập điểm ở <strong>Lộ trình &amp; Điểm</strong> để vẽ đường biến động GPA.</p>
@@ -554,6 +581,10 @@
           <button type="button" class="btn btn-outline btn-sm" id="fillSampleGradesBtn" title="Điền điểm mẫu cho Kỳ 1 để trải nghiệm tính GPA/CPA">
             <i data-lucide="sparkles"></i>
             <span>Điền điểm mẫu Kỳ 1</span>
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="openShareRoadmapBtn" title="Chia sẻ Lộ trình &amp; TKB qua Link hoặc Mã QR">
+            <i data-lucide="qr-code"></i>
+            <span>Chia sẻ (Link / QR)</span>
           </button>
           <button type="button" class="btn btn-outline btn-sm" id="quickExportBtn">
             <i data-lucide="download"></i>
@@ -656,6 +687,12 @@
             </select>
           </div>
 
+          <button type="button" class="btn btn-rescue-filter btn-sm" id="rescueFilterBtn" aria-pressed="false" title="Lọc nhanh các môn có điểm từ 4.0 đến 6.4 (D, D+, C) nên học cải thiện">
+            <i data-lucide="life-buoy"></i>
+            <span>Môn cần cứu (D, D+, C)</span>
+            <span class="rescue-count-badge" id="rescueCountBadge">0</span>
+          </button>
+
           <button type="button" class="btn btn-ghost btn-sm" id="resetFiltersBtn">
             <i data-lucide="filter-x"></i>
             <span>Xóa lọc</span>
@@ -668,7 +705,7 @@
         <span id="filterResultSummary">Hiển thị 44 / 44 học phần (139 tín chỉ)</span>
         <span class="tip-inline">
           <i data-lucide="keyboard"></i>
-          Nhập điểm &ge; 4.0 tự chuyển "Đã qua" &middot; Nhấn <code>Enter</code> hoặc <code>&uarr;/&darr;</code> để nhảy môn kiểu Excel &middot; <code>Ctrl+Z</code> hoàn tác
+          Nhấn <code>Enter</code> hoặc <code>&uarr;/&darr;</code> nhảy môn kiểu Excel &middot; Rê chuột vào môn để xem chuỗi tiên quyết &middot; <code>Ctrl+Z</code> hoàn tác
         </span>
       </div>
 
@@ -728,10 +765,10 @@
             <span class="kpi-icon"><i data-lucide="award"></i></span>
           </div>
           <div class="kpi-value-row">
-            <span class="kpi-value" id="gpaSummaryCpa4">--</span>
-            <span class="rank-pill rank-none" id="gpaSummaryRank">Chưa có điểm</span>
+            <span class="kpi-value privacy-sensitive" id="gpaSummaryCpa4">--</span>
+            <span class="rank-pill rank-none privacy-sensitive" id="gpaSummaryRank">Chưa có điểm</span>
           </div>
-          <p class="kpi-sub" id="gpaSummaryCreditsSub">Dựa trên 0 TC đã có điểm</p>
+          <p class="kpi-sub privacy-sensitive" id="gpaSummaryCreditsSub">Dựa trên 0 TC đã có điểm</p>
         </article>
 
         <article class="kpi-card kpi-studying">
@@ -739,7 +776,7 @@
             <span class="kpi-label">CPA Tích lũy (Hệ 10)</span>
             <span class="kpi-icon"><i data-lucide="percent"></i></span>
           </div>
-          <div class="kpi-value" id="gpaSummaryCpa10">--</div>
+          <div class="kpi-value privacy-sensitive" id="gpaSummaryCpa10">--</div>
           <p class="kpi-sub">Trung bình trọng số theo tín chỉ</p>
         </article>
 
@@ -748,8 +785,8 @@
             <span class="kpi-label">Môn đạt điểm A / B+</span>
             <span class="kpi-icon"><i data-lucide="star"></i></span>
           </div>
-          <div class="kpi-value" id="gpaHighGradesCount">0 môn</div>
-          <p class="kpi-sub" id="gpaHighGradesSub">Chưa có môn đạt từ 8.0 trở lên</p>
+          <div class="kpi-value privacy-sensitive" id="gpaHighGradesCount">0 môn</div>
+          <p class="kpi-sub privacy-sensitive" id="gpaHighGradesSub">Chưa có môn đạt từ 8.0 trở lên</p>
         </article>
 
         <article class="kpi-card kpi-remaining">
@@ -757,8 +794,8 @@
             <span class="kpi-label">Môn nên cải thiện (&lt; 5.5)</span>
             <span class="kpi-icon"><i data-lucide="alert-circle"></i></span>
           </div>
-          <div class="kpi-value" id="gpaLowGradesCount">0 môn</div>
-          <p class="kpi-sub" id="gpaLowGradesSub">Môn điểm D+, D hoặc F</p>
+          <div class="kpi-value privacy-sensitive" id="gpaLowGradesCount">0 môn</div>
+          <p class="kpi-sub privacy-sensitive" id="gpaLowGradesSub">Môn điểm D+, D hoặc F</p>
         </article>
       </div>
 
@@ -784,7 +821,7 @@
                   <th>Xếp loại kỳ</th>
                 </tr>
               </thead>
-              <tbody id="semesterGpaTableBody">
+              <tbody id="semesterGpaTableBody" class="privacy-sensitive">
                 <!-- Populated dynamically -->
               </tbody>
             </table>
@@ -819,7 +856,7 @@
             </div>
           </div>
 
-          <div class="target-result-box" id="targetCpaResultBox">
+          <div class="target-result-box privacy-sensitive" id="targetCpaResultBox">
             <!-- Populated dynamically -->
           </div>
         </div>
@@ -864,7 +901,7 @@
             </div>
           </div>
 
-          <div class="whatif-result-panel" id="whatIfResultPanel">
+          <div class="whatif-result-panel privacy-sensitive" id="whatIfResultPanel">
             <!-- Populated dynamically -->
           </div>
         </div>
@@ -920,6 +957,10 @@
           <button type="button" class="btn btn-secondary btn-sm" id="exportTimetableXlsxBtn">
             <i data-lucide="file-spreadsheet"></i>
             <span>Xuất TKB (.xlsx)</span>
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" id="openShareTimetableBtn" title="Chia sẻ Thời khóa biểu hoặc Lộ trình qua Link / Mã QR">
+            <i data-lucide="qr-code"></i>
+            <span>Chia sẻ (Link / QR)</span>
           </button>
           <button type="button" class="btn btn-outline btn-sm" id="loadSampleTimetableBtn">
             <i data-lucide="sparkles"></i>
@@ -1725,10 +1766,115 @@
     </div>
   </div>
 
+  <!-- ======================== MODAL 9: SHARE VIA LINK / QR CODE ======================== -->
+  <div class="modal-backdrop hidden" id="shareModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-dialog modal-share">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon"><i data-lucide="qr-code"></i></span>
+          <div>
+            <h2 id="shareModalTitle">Chia sẻ Lộ trình / TKB qua Link &amp; Mã QR</h2>
+            <p class="modal-subtitle">Nén dữ liệu ngay trong đường dẫn URL — không lưu trên máy chủ</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-icon" id="closeShareModalBtn" aria-label="Đóng hộp thoại chia sẻ">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="share-scope-group" role="radiogroup" aria-label="Chọn phạm vi chia sẻ">
+          <label class="share-scope-card active" for="shareScopeTkb">
+            <input type="radio" name="shareScope" id="shareScopeTkb" value="tkb" checked />
+            <div>
+              <strong>Chỉ chia sẻ Thời khóa biểu (TKB)</strong>
+              <p>Mặc định &middot; An toàn gửi bạn cùng lớp, không bao gồm điểm số cá nhân</p>
+            </div>
+          </label>
+          <label class="share-scope-card" for="shareScopeAll">
+            <input type="radio" name="shareScope" id="shareScopeAll" value="all" />
+            <div>
+              <strong>Chia sẻ Toàn bộ Lộ trình &amp; TKB</strong>
+              <p>Gồm tiến độ học phần, học kỳ hè, tự chọn, điểm số và Thời khóa biểu</p>
+            </div>
+          </label>
+        </div>
+
+        <div class="share-meta-strip" id="shareMetaStrip">Đang chuẩn bị liên kết chia sẻ...</div>
+
+        <div class="share-url-group">
+          <label for="shareUrlInput">Đường dẫn chia sẻ (URL Hash nén bằng LZ-String)</label>
+          <div class="share-url-row">
+            <input type="text" id="shareUrlInput" readonly aria-label="Đường dẫn chia sẻ" />
+            <button type="button" class="btn btn-primary btn-sm" id="copyShareUrlBtn">
+              <i data-lucide="copy"></i>
+              <span>Sao chép Link</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="share-qr-section">
+          <div class="share-qr-frame" id="shareQrFrame">
+            <div id="shareQrBox" class="share-qr-box" aria-label="Mã QR chia sẻ"></div>
+          </div>
+          <p class="share-qr-hint" id="shareQrHint">Quét mã QR bằng điện thoại để mở trực tiếp trên trình duyệt.</p>
+          <div class="share-qr-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="downloadShareQrBtn">
+              <i data-lucide="download"></i>
+              <span>Tải ảnh QR (.png)</span>
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="doneShareModalBtn">Đóng</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================== MODAL 10: RECEIVE SHARED LINK CONFIRMATION ======================== -->
+  <div class="modal-backdrop hidden" id="receiveShareModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="receiveShareTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon"><i data-lucide="share-2"></i></span>
+          <div>
+            <h2 id="receiveShareTitle">Bạn nhận được dữ liệu được chia sẻ!</h2>
+            <p class="modal-subtitle" id="receiveShareSubtitle">Kiểm tra nội dung bên dưới trước khi quyết định xem thử hoặc nhập đè</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-icon" id="closeReceiveShareBtn" aria-label="Đóng hộp thoại">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="receive-preview-box" id="receiveSharePreviewBox">
+          <!-- Populated dynamically -->
+        </div>
+
+        <p class="receive-safety-note">
+          <i data-lucide="shield-check"></i>
+          <span>Chọn <strong>Xem thử</strong> để duyệt thử giao diện mà không làm mất dữ liệu cũ, hoặc <strong>Nhập đè</strong> (có hỗ trợ Hoàn tác <code>Ctrl+Z</code>).</span>
+        </p>
+
+        <div class="receive-actions">
+          <button type="button" class="btn btn-secondary" id="previewSharedBtn">
+            <i data-lucide="eye"></i>
+            <span>Xem thử (An toàn)</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="importSharedOverwriteBtn">
+            <i data-lucide="download"></i>
+            <span>Nhập đè vào dữ liệu hiện tại</span>
+          </button>
+          <button type="button" class="btn btn-ghost" id="dismissSharedBtn">Bỏ qua</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================== TOAST CONTAINER ======================== -->
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Main Application Script -->
-  <script src="script.js?v=20261215-6" defer></script>
+  <script src="script.js?v=20261215-7" defer></script>
 </body>
 </html>

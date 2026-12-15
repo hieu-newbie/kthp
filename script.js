@@ -18,8 +18,80 @@
     PROFILES: 'husc_cntt_profiles_v1',
     API_KEY: 'husc_cntt_k50_gemini_api_key',
     MODEL: 'husc_cntt_k50_gemini_model',
-    THEME: 'husc_cntt_k50_theme'
+    THEME: 'husc_cntt_k50_theme',
+    PRIVACY: 'husc_cntt_k50_privacy_blur'
   };
+
+  // Bản đồ quan hệ tiên quyết đầy đủ cho hiệu ứng Hover Interactive Dependency Chain (44 học phần CNTT K50 HUSC)
+  const COURSE_UNLOCKS_MAP = {
+    TIN2015: ['TIN2022', 'TIN3173', 'TIN3084', 'TIN3073'],
+    TIN2022: ['TIN3084', 'TIN3073', 'TIN4223'],
+    TIN3084: ['TIN3093', 'TIN4663', 'TIN4103', 'TIN4124', 'TIN4183'],
+    TIN3073: ['TIN3093', 'TIN4124', 'TIN4133', 'TIN4183'],
+    TIN3173: ['TIN4124'],
+    TIN3183: ['TIN3044', 'TIN3093'],
+    TIN3044: ['TIN3093', 'TIN4103', 'TIN4124'],
+    TIN3093: ['TIN4124', 'TIN4133', 'TIN4183'],
+    TIN4124: ['TIN4014', 'TIN4019'],
+    TIN4133: ['TIN4014', 'TIN4019'],
+    TIN4183: ['TIN4019'],
+    TOA1023: ['TOA2023', 'TIN4663', 'TIN4103', 'TIN4643'],
+    TOA1053: ['TOA2023', 'TIN4663'],
+    TIN3023: ['TIN3084', 'TOA2023', 'TIN4663', 'TIN4103'],
+    TOA2023: ['TIN4663', 'TIN4103'],
+    TIN4663: ['TIN4643', 'TIN4134'],
+    TIN4103: ['TIN4134'],
+    TIN4643: ['TIN4134'],
+    TIN4134: ['TIN4014', 'TIN4019'],
+    TIN2053: ['TIN4223', 'TIN4114'],
+    TIN3123: ['TIN4223', 'TIN6014', 'TIN4023', 'TIN4114'],
+    TIN4223: ['TIN6014', 'TIN4144', 'TIN4763'],
+    TIN6014: ['TIN4144', 'TIN4823', 'TIN4763'],
+    TIN4023: ['TIN4563', 'TIN4823'],
+    TIN4114: ['TIN4014', 'TIN4019'],
+    TIN4144: ['TIN4019'],
+    TIN4563: ['TIN4019'],
+    TIN4823: ['TIN4019'],
+    TIN4763: ['TIN4019'],
+    TIN3142: ['TIN4019']
+  };
+
+  const COURSE_REQUIRES_MAP = {};
+  Object.entries(COURSE_UNLOCKS_MAP).forEach(([prereq, unlockedList]) => {
+    unlockedList.forEach((child) => {
+      if (!COURSE_REQUIRES_MAP[child]) COURSE_REQUIRES_MAP[child] = [];
+      if (!COURSE_REQUIRES_MAP[child].includes(prereq)) COURSE_REQUIRES_MAP[child].push(prereq);
+    });
+  });
+
+  function getDependencyRelations(rawCode) {
+    const start = (rawCode || '').trim().toUpperCase();
+    const ancestors = new Set();
+    const descendants = new Set();
+    if (!start) return { ancestors, descendants };
+
+    const qDown = [...(COURSE_UNLOCKS_MAP[start] || [])];
+    while (qDown.length > 0) {
+      const curr = qDown.shift();
+      if (curr === start || descendants.has(curr)) continue;
+      descendants.add(curr);
+      (COURSE_UNLOCKS_MAP[curr] || []).forEach((nxt) => {
+        if (!descendants.has(nxt)) qDown.push(nxt);
+      });
+    }
+
+    const qUp = [...(COURSE_REQUIRES_MAP[start] || [])];
+    while (qUp.length > 0) {
+      const curr = qUp.shift();
+      if (curr === start || ancestors.has(curr)) continue;
+      ancestors.add(curr);
+      (COURSE_REQUIRES_MAP[curr] || []).forEach((prev) => {
+        if (!ancestors.has(prev)) qUp.push(prev);
+      });
+    }
+
+    return { ancestors, descendants };
+  }
 
   const VALID_MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
   const DEFAULT_MODEL = 'gemini-4-hydrogen';
@@ -683,6 +755,7 @@
   }
 
   function saveState() {
+    if (sharePreviewBackup !== null) return; // Đang xem thử link chia sẻ: tuyệt đối không ghi đè localStorage
     appState.updatedAt = new Date().toISOString();
     profilesStore.profiles[profilesStore.activeProfileId].state = appState;
     try {
@@ -741,7 +814,7 @@
   let latestNotifications = [];
   let notifTickerId = null;
 
-  // History Stack (Undo / Redo — max 20 steps), Command Palette & Drag-Drop state
+  // History Stack (Undo / Redo — max 20 steps), Command Palette, Privacy, Rescue & Share state
   const MAX_HISTORY_STEPS = 20;
   let undoStack = [];
   let redoStack = [];
@@ -750,6 +823,12 @@
   let cmdPaletteOpen = false;
   let cmdPaletteItems = [];
   let cmdSelectedIndex = 0;
+  let rescueFilterOnly = false;
+  let privacyModeEnabled = false;
+  let pendingSharedPayload = null;
+  let sharePreviewBackup = null;
+  let currentShareUrl = '';
+  let currentShareScope = 'tkb';
 
   /* ========================================================================
      3B. HỆ THỐNG HOÀN TÁC / LÀM LẠI (UNDO / REDO HISTORY STACK — 20 BƯỚC)
@@ -1329,7 +1408,7 @@
     const credCard = document.getElementById('checkItemCredits');
     credCard.classList.toggle('completed', creditsOk);
     document.getElementById('checkIconCredits').innerHTML = `<i data-lucide="${creditsOk ? 'check-circle-2' : 'circle-dashed'}"></i>`;
-    document.getElementById('checkDescCredits').textContent = `Hiện có ${stats.passedCredits}/${stats.gradTarget} TC · CPA: ${stats.cpa4 !== null ? stats.cpa4.toFixed(2) : 'chưa có'}`;
+    document.getElementById('checkDescCredits').innerHTML = `Hiện có ${stats.passedCredits}/${stats.gradTarget} TC &middot; CPA: <span class="privacy-sensitive">${stats.cpa4 !== null ? stats.cpa4.toFixed(2) : 'chưa có'}</span>`;
     document.getElementById('checkPillCredits').textContent = creditsOk ? 'Đã đạt' : 'Chưa đạt';
 
     // Manual checkboxes
@@ -1394,7 +1473,7 @@
       .map((c) => {
         const cls = getStatusClass(c.trangThai);
         const icon = getStatusIcon(c.trangThai);
-        const gradeExtra = c.gradeInfo ? ` · ${c.gradeInfo.letter}` : '';
+        const gradeExtra = c.gradeInfo ? ` · <span class="privacy-sensitive">${c.gradeInfo.letter}</span>` : '';
         return `
           <button type="button" class="prereq-chip" data-jump-course="${escapeHtml(c.maHP)}" data-jump-sem="${escapeHtml(c.hocKy)}" title="Nhấn để mở ${escapeHtml(c.maHP)} trên Lộ trình">
             <div class="prereq-chip-info">
@@ -1789,11 +1868,75 @@
     `;
   }
 
+  function isRescueCourse(course) {
+    return course && course.diemHe10 !== null && course.diemHe10 >= 4.0 && course.diemHe10 <= 6.4;
+  }
+
+  function computeRescueDeltaCpa(course, stats) {
+    if (!isRescueCourse(course)) return 0;
+    const denom = stats.gradedCredits > 0 ? stats.gradedCredits : course.soTC;
+    const currGpa4 = course.gradeInfo ? course.gradeInfo.gpa4 : 0;
+    return Math.max(0, ((4.0 - currGpa4) * course.soTC) / denom);
+  }
+
+  function tryImproveCourseInWhatIf(courseId) {
+    const courses = getResolvedCourses();
+    const course = courses.find((c) => c.id === courseId);
+    if (!course || !course.gradeInfo) return;
+
+    const improveRow = {
+      id: `wi-improve-${course.id}`,
+      name: `${course.maHP} — ${course.tenHP}`,
+      credits: course.soTC,
+      score10: 8.5,
+      isImprovement: true,
+      oldScore10: course.diemHe10,
+      oldGpa4: course.gradeInfo.gpa4
+    };
+
+    // Giữ lại các dòng cải thiện khác nếu có, thay thế hoặc thêm mới dòng cải thiện môn này để ΔCPA khớp tuyệt đối công thức
+    const existingImproves = whatIfRows.filter((r) => r.isImprovement && r.id !== improveRow.id);
+    whatIfRows = [improveRow, ...existingImproves];
+
+    switchSection('gpa');
+    renderWhatIfCalculator(computeStats());
+    setTimeout(() => {
+      const card = document.querySelector('.whatif-card');
+      card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const scoreInput = document.querySelector(`tr[data-wi-id="${improveRow.id}"] .js-wi-score`);
+      if (scoreInput) {
+        scoreInput.focus();
+        scoreInput.select();
+      }
+    }, 90);
+    showToast(`Đã nạp ${course.maHP} vào bảng Giả lập What-if với mức cải thiện 8.5 (A)!`, 'success');
+  }
+
+  function clearCourseHoverHighlight(tbody) {
+    if (!tbody) return;
+    tbody.classList.remove('dep-hover-active');
+    tbody.querySelectorAll('tr').forEach((row) => {
+      row.classList.remove('dep-source', 'dep-unlocks', 'dep-prereq', 'dep-dimmed');
+    });
+    tbody.querySelectorAll('.dep-inline-badge').forEach((el) => el.remove());
+  }
+
   function renderCourseTable(courses) {
     const tbody = document.getElementById('courseTableBody');
     const emptyEl = document.getElementById('emptyCoursesState');
     const summaryEl = document.getElementById('filterResultSummary');
     const normQuery = normalizeVietnamese(searchQuery);
+    const allStats = computeStats(courses);
+
+    // Cập nhật bộ đếm nút lọc nhanh "Môn cần cứu (D, D+, C)"
+    const totalRescueCount = courses.filter((c) => isRescueCourse(c)).length;
+    const rescueBtn = document.getElementById('rescueFilterBtn');
+    const rescueBadge = document.getElementById('rescueCountBadge');
+    if (rescueBadge) rescueBadge.textContent = String(totalRescueCount);
+    if (rescueBtn) {
+      rescueBtn.classList.toggle('active', rescueFilterOnly);
+      rescueBtn.setAttribute('aria-pressed', String(rescueFilterOnly));
+    }
 
     const sorted = courses.slice().sort((a, b) => {
       const oa = SEMESTER_MAP.get(a.hocKy)?.order || 99;
@@ -1805,6 +1948,7 @@
       if (activeSemesterTab !== 'all' && c.hocKy !== activeSemesterTab) return false;
       if (typeFilter !== 'all' && c.loaiHP !== typeFilter) return false;
       if (statusFilter !== 'all' && c.trangThai !== statusFilter) return false;
+      if (rescueFilterOnly && !isRescueCourse(c)) return false;
       if (normQuery) {
         const haystack = normalizeVietnamese(`${c.maHP} ${c.tenHP} ${c.ghiChu} ${c.hocKy} ${c.namHoc}`);
         if (!haystack.includes(normQuery)) return false;
@@ -1813,7 +1957,9 @@
     });
 
     const filteredTC = filtered.reduce((sum, item) => sum + item.soTC, 0);
-    summaryEl.textContent = `Hiển thị ${filtered.length} / ${courses.length} học phần (${filteredTC} tín chỉ)`;
+    summaryEl.textContent = rescueFilterOnly
+      ? `Đang lọc Môn cần cứu (D, D+, C): ${filtered.length} học phần (${filteredTC} tín chỉ)`
+      : `Hiển thị ${filtered.length} / ${courses.length} học phần (${filteredTC} tín chỉ)`;
 
     if (filtered.length === 0) {
       tbody.innerHTML = '';
@@ -1826,11 +1972,16 @@
     tbody.innerHTML = filtered
       .map((c, idx) => {
         const isFailed = c.gradeInfo && !c.gradeInfo.passed;
+        const isRescue = isRescueCourse(c);
+        const deltaCpa = isRescue ? computeRescueDeltaCpa(c, allStats) : 0;
+        const depCode = c.isCapstoneSlot && c.id === 44 ? 'TIN4019' : c.maHP;
+
         const rowClasses = [
           isFailed ? 'row-failed' : '',
           c.trangThai === 'Đã qua' ? 'row-passed' : '',
           c.trangThai === 'Đang học' ? 'row-studying' : '',
-          c.isPrereq ? 'row-prereq' : ''
+          c.isPrereq ? 'row-prereq' : '',
+          isRescue ? 'row-rescue' : ''
         ]
           .filter(Boolean)
           .join(' ');
@@ -1839,6 +1990,7 @@
         const statusIcon = getStatusIcon(c.trangThai);
         const typeClass = c.loaiHP === 'Bắt buộc' ? 'type-bb' : 'type-tc';
         const prereqBadge = c.isPrereq ? `<span class="prereq-tag" title="Môn tiên quyết cốt lõi">Tiên quyết</span>` : '';
+        const rescueTag = isRescue ? `<span class="rescue-tag" title="Điểm thuộc nhóm D, D+, C (4.0–6.4)">Cần cải thiện</span>` : '';
         const electivePicker = c.isElectiveSlot && (c.id === 26 || c.id === 32) ? buildElectiveSelectHtml(c.id, c.selectedElectiveCode) : '';
         const capstoneBreakdown =
           c.isCapstoneSlot && c.id === 44 && appState.capstoneMode === 'topics'
@@ -1848,6 +2000,15 @@
                  <span class="capstone-sub-chip">TIN4723 (3 TC)</span>
                </div>`
             : '';
+
+        const rescueCalloutHtml = isRescue
+          ? `<div class="rescue-callout">
+               <span>💡 Nếu học cải thiện môn <strong>${escapeHtml(c.maHP)}</strong> từ <strong>${c.diemHe10.toFixed(1)}</strong> lên <strong>8.5 (A)</strong>, CPA sẽ tăng thêm <strong>+${deltaCpa.toFixed(2)}</strong></span>
+               <button type="button" class="btn-try-improve js-try-improve" data-id="${c.id}" title="Mở công cụ Giả lập GPA/CPA với môn này ở mức 8.5">
+                 <i data-lucide="trending-up"></i><span>Thử cải thiện</span>
+               </button>
+             </div>`
+          : '';
 
         const scoreVal = c.diemHe10 !== null ? c.diemHe10.toFixed(1) : '';
         const convertedHtml = c.gradeInfo
@@ -1880,7 +2041,7 @@
           : '';
 
         return `
-          <tr class="${rowClasses}" data-course-id="${c.id}">
+          <tr class="${rowClasses}" data-course-id="${c.id}" data-dep-code="${escapeHtml(depCode)}" data-display-code="${escapeHtml(c.maHP)}">
             <td class="col-stt">${idx + 1}</td>
             <td class="col-term">
               <div class="term-badge">
@@ -1895,9 +2056,11 @@
               <div class="course-name-main">
                 ${escapeHtml(c.tenHP)}
                 ${prereqBadge}
+                ${rescueTag}
               </div>
               ${electivePicker}
               ${capstoneBreakdown}
+              ${rescueCalloutHtml}
             </td>
             <td class="col-type"><span class="type-badge ${typeClass}">${c.loaiHP}</span></td>
             <td class="col-tc"><span class="tc-pill">${c.soTC}</span></td>
@@ -1951,7 +2114,70 @@
       })
       .join('');
 
+    // Interactive Dependency Chain Hover (mouseenter / mouseleave)
+    const allRows = Array.from(tbody.querySelectorAll('tr[data-dep-code]'));
+    allRows.forEach((tr) => {
+      tr.addEventListener('mouseenter', () => {
+        const depCode = (tr.dataset.depCode || '').toUpperCase();
+        const displayCode = tr.dataset.displayCode || depCode;
+        const { ancestors, descendants } = getDependencyRelations(depCode);
+        if (ancestors.size === 0 && descendants.size === 0) return;
+
+        // Kiểm tra xem có ít nhất 1 môn liên quan đang hiển thị trong bảng không
+        const hasVisibleRel = allRows.some((other) => {
+          if (other === tr) return false;
+          const oc = (other.dataset.depCode || '').toUpperCase();
+          return ancestors.has(oc) || descendants.has(oc);
+        });
+        if (!hasVisibleRel) return;
+
+        clearCourseHoverHighlight(tbody);
+        tbody.classList.add('dep-hover-active');
+
+        allRows.forEach((row) => {
+          const rc = (row.dataset.depCode || '').toUpperCase();
+          const nameBox = row.querySelector('.course-name-main');
+          if (row === tr) {
+            row.classList.add('dep-source');
+            if (nameBox) {
+              const b = document.createElement('span');
+              b.className = 'dep-inline-badge source';
+              b.textContent = 'Đang xem chuỗi';
+              nameBox.appendChild(b);
+            }
+          } else if (descendants.has(rc)) {
+            row.classList.add('dep-unlocks');
+            if (nameBox) {
+              const b = document.createElement('span');
+              b.className = 'dep-inline-badge unlocks';
+              b.textContent = `Mở khóa từ ${displayCode}`;
+              nameBox.appendChild(b);
+            }
+          } else if (ancestors.has(rc)) {
+            row.classList.add('dep-prereq');
+            if (nameBox) {
+              const b = document.createElement('span');
+              b.className = 'dep-inline-badge prereq';
+              b.textContent = `Tiên quyết cho ${displayCode}`;
+              nameBox.appendChild(b);
+            }
+          } else {
+            row.classList.add('dep-dimmed');
+          }
+        });
+      });
+
+      tr.addEventListener('mouseleave', () => clearCourseHoverHighlight(tbody));
+    });
+    tbody.onmouseleave = () => clearCourseHoverHighlight(tbody);
+
     // Events on Roadmap rows
+    tbody.querySelectorAll('.js-try-improve').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        tryImproveCourseInWhatIf(Number(btn.dataset.id));
+      });
+    });
     tbody.querySelectorAll('[data-cycle-status]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = Number(btn.dataset.cycleStatus);
@@ -2461,11 +2687,17 @@
         .map((row) => {
           const conv = convertScore10(row.score10);
           const convHtml = conv
-            ? `<span class="grade-pill ${conv.cls}">${conv.letter}</span> <span style="font-size:0.76rem;color:var(--text-muted);">(${conv.gpa4.toFixed(1)})</span>`
+            ? `<span class="grade-pill ${conv.cls}">${conv.letter}</span> <span class="privacy-sensitive" style="font-size:0.76rem;color:var(--text-muted);">(${conv.gpa4.toFixed(1)})</span>`
             : '<span class="grade-pill grade-empty">--</span>';
+          const improveTag = row.isImprovement && row.oldScore10 !== undefined
+            ? `<span class="wi-improve-pill privacy-sensitive">Cải thiện từ ${Number(row.oldScore10).toFixed(1)} (${convertScore10(row.oldScore10)?.letter || '--'})</span>`
+            : '';
           return `
             <tr data-wi-id="${row.id}">
-              <td><input type="text" class="whatif-input js-wi-name" value="${escapeHtml(row.name)}" placeholder="Tên học phần..." /></td>
+              <td>
+                <input type="text" class="whatif-input js-wi-name" value="${escapeHtml(row.name)}" placeholder="Tên học phần..." />
+                ${improveTag}
+              </td>
               <td><input type="number" class="whatif-input whatif-num js-wi-credits" min="1" max="10" step="1" value="${row.credits}" /></td>
               <td><input type="number" class="whatif-input whatif-num js-wi-score" min="0" max="10" step="0.1" value="${row.score10 !== null && row.score10 !== '' ? row.score10 : ''}" placeholder="0-10" /></td>
               <td>${convHtml}</td>
@@ -2499,6 +2731,10 @@
     let simCredits = 0;
     let simQp4 = 0;
     let simQp10 = 0;
+    let newAddCredits = 0;
+    let deltaQp4 = 0;
+    let deltaQp10 = 0;
+
     whatIfRows.forEach((r) => {
       const conv = convertScore10(r.score10);
       const tc = Number(r.credits) || 0;
@@ -2506,14 +2742,24 @@
         simCredits += tc;
         simQp4 += conv.gpa4 * tc;
         simQp10 += conv.score10 * tc;
+
+        if (r.isImprovement && r.oldGpa4 !== undefined && stats.gradedCredits > 0) {
+          // Học cải thiện: giữ nguyên tổng tín chỉ đã tích lũy, thay điểm hệ 4 & hệ 10 nếu cao hơn
+          deltaQp4 += (Math.max(conv.gpa4, Number(r.oldGpa4)) - Number(r.oldGpa4)) * tc;
+          deltaQp10 += (Math.max(conv.score10, Number(r.oldScore10)) - Number(r.oldScore10)) * tc;
+        } else {
+          newAddCredits += tc;
+          deltaQp4 += conv.gpa4 * tc;
+          deltaQp10 += conv.score10 * tc;
+        }
       }
     });
 
     const simGpa4 = simCredits > 0 ? simQp4 / simCredits : null;
     const simGpa10 = simCredits > 0 ? simQp10 / simCredits : null;
-    const newTotalCredits = stats.gradedCredits + simCredits;
-    const newCpa4 = newTotalCredits > 0 ? (stats.qualityPoints4 + simQp4) / newTotalCredits : null;
-    const newCpa10 = newTotalCredits > 0 ? (stats.qualityPoints10 + simQp10) / newTotalCredits : null;
+    const newTotalCredits = stats.gradedCredits + newAddCredits;
+    const newCpa4 = newTotalCredits > 0 ? (stats.qualityPoints4 + deltaQp4) / newTotalCredits : null;
+    const newCpa10 = newTotalCredits > 0 ? (stats.qualityPoints10 + deltaQp10) / newTotalCredits : null;
 
     let deltaHtml = '<span class="delta-badge delta-flat">Mới</span>';
     if (stats.cpa4 !== null && newCpa4 !== null) {
@@ -3741,7 +3987,7 @@
     document.getElementById('aiContextMetrics').innerHTML = `
       <li><span>Hồ sơ / Khóa</span><strong>${escapeHtml(getActiveProfile().name)}</strong></li>
       <li><span>Tín chỉ tích lũy</span><strong>${stats.passedCredits} / ${stats.gradTarget} TC (${stats.progressPercent.toFixed(1)}%)</strong></li>
-      <li><span>CPA Hệ 4</span><strong>${cpaLabel}</strong></li>
+      <li><span>CPA Hệ 4</span><strong class="privacy-sensitive">${cpaLabel}</strong></li>
       <li><span>Điều kiện TN</span><strong>${clDone} / 5 tiêu chí</strong></li>
       <li><span>Thời khóa biểu</span><strong>${ttLabel}</strong></li>
       <li><span>Định hướng</span><strong>${activeTrackObj ? activeTrackObj.shortName : 'Chưa chọn'}</strong></li>
@@ -4955,6 +5201,44 @@ ${activeReminders}`;
         action: () => openNotifDropdown()
       },
       {
+        id: 'cmd-toggle-privacy',
+        group: 'Lệnh nhanh',
+        icon: privacyModeEnabled ? 'eye' : 'eye-off',
+        title: privacyModeEnabled ? 'Tắt chế độ riêng tư (Hiện lại điểm số)' : 'Bật chế độ riêng tư (Privacy Blur — Ẩn điểm số)',
+        sub: 'Làm mờ CPA, điểm chữ, điểm hệ 10 & biểu đồ GPA khi chiếu màn hình',
+        badge: 'Privacy',
+        keywords: 'an diem rieng tu privacy blur mat eye che diem',
+        action: () => togglePrivacyMode()
+      },
+      {
+        id: 'cmd-rescue-filter',
+        group: 'Lệnh nhanh',
+        icon: 'life-buoy',
+        title: 'Lọc các môn cần cứu (D, D+, C)',
+        sub: 'Xem ngay các môn 4.0–6.4 kèm mức tăng CPA nếu cải thiện lên 8.5 (A)',
+        badge: 'Cải thiện',
+        keywords: 'mon can cuu cai thien diem thap d c loc',
+        action: () => {
+          rescueFilterOnly = true;
+          activeSemesterTab = 'all';
+          searchQuery = '';
+          typeFilter = 'all';
+          statusFilter = 'all';
+          syncFilterInputs();
+          switchSection('roadmap');
+        }
+      },
+      {
+        id: 'cmd-share-qr',
+        group: 'Lệnh nhanh',
+        icon: 'qr-code',
+        title: 'Chia sẻ Thời khóa biểu / Lộ trình qua Link & Mã QR',
+        sub: 'Tạo link rút gọn nén URL Hash và mã QR quét nhanh bằng điện thoại',
+        badge: 'QR',
+        keywords: 'chia se link qr code ma qr gui tkb lo trinh',
+        action: () => openShareModal('tkb')
+      },
+      {
         id: 'cmd-export-json',
         group: 'Lệnh nhanh',
         icon: 'download',
@@ -5134,6 +5418,549 @@ ${activeReminders}`;
     else openCmdPalette();
   }
 
+  /* ========================================================================
+     13C. CHẾ ĐỘ RIÊNG TƯ (PRIVACY BLUR) & CHIA SẺ LINK / MÃ QR (URL HASH)
+     ======================================================================== */
+
+  function initPrivacyMode() {
+    let saved = false;
+    try {
+      saved = localStorage.getItem(STORAGE_KEYS.PRIVACY) === '1';
+    } catch { saved = false; }
+    applyPrivacyMode(saved, false);
+  }
+
+  function applyPrivacyMode(enabled, notify = false) {
+    privacyModeEnabled = Boolean(enabled);
+    document.body.classList.toggle('privacy-mode', privacyModeEnabled);
+    try {
+      localStorage.setItem(STORAGE_KEYS.PRIVACY, privacyModeEnabled ? '1' : '0');
+    } catch { /* ignore */ }
+
+    const btn = document.getElementById('privacyToggleBtn');
+    if (btn) {
+      btn.classList.toggle('active', privacyModeEnabled);
+      btn.setAttribute('aria-pressed', String(privacyModeEnabled));
+      btn.setAttribute('title', privacyModeEnabled ? 'Đang ẩn điểm số — Nhấn để hiện lại (Privacy Blur)' : 'Ẩn/Hiện điểm số (Privacy Blur)');
+      btn.innerHTML = `<i data-lucide="${privacyModeEnabled ? 'eye-off' : 'eye'}"></i>`;
+      refreshIcons();
+    }
+
+    if (notify) {
+      showToast(
+        privacyModeEnabled
+          ? 'Đã bật Chế độ riêng tư (Privacy Blur): Toàn bộ CPA, điểm số và biểu đồ GPA đã được làm mờ.'
+          : 'Đã tắt Chế độ riêng tư: Hiển thị lại đầy đủ điểm số.',
+        'info'
+      );
+    }
+  }
+
+  function togglePrivacyMode() {
+    applyPrivacyMode(!privacyModeEnabled, true);
+  }
+
+  // Mã hóa & giải nén dữ liệu chia sẻ vào URL Hash (#share=tkb:... hoặc #share=all:...)
+  const STATUS_TO_CODE = { 'Chưa học': 0, 'Đang học': 1, 'Đã qua': 2 };
+  const CODE_TO_STATUS = ['Chưa học', 'Đang học', 'Đã qua'];
+
+  function packTimetableForShare(list) {
+    return (list || []).map((ev) => [
+      ev.maHP || '',
+      ev.tenHP || '',
+      ev.day,
+      ev.startPeriod,
+      ev.endPeriod,
+      ev.room || '',
+      ev.lecturer || '',
+      ev.color || 'blue',
+      ev.weekMode || 'all',
+      ev.weekStart || 1,
+      ev.weekEnd || 15
+    ]);
+  }
+
+  function unpackTimetableFromShare(tuples) {
+    if (!Array.isArray(tuples)) return [];
+    const raw = tuples
+      .filter((t) => Array.isArray(t) && t.length >= 5)
+      .map((t, idx) => ({
+        id: `share-tt-${Date.now()}-${idx}`,
+        maHP: String(t[0] || ''),
+        tenHP: String(t[1] || ''),
+        day: Number(t[2]) || 2,
+        startPeriod: Number(t[3]) || 1,
+        endPeriod: Number(t[4]) || 3,
+        room: String(t[5] || ''),
+        lecturer: String(t[6] || ''),
+        color: String(t[7] || 'blue'),
+        weekMode: String(t[8] || 'all'),
+        weekStart: Number(t[9]) || 1,
+        weekEnd: Number(t[10]) || 15
+      }));
+    return sanitizeTimetable(raw);
+  }
+
+  function encodeSharePayload(scope) {
+    if (typeof window.LZString === 'undefined') {
+      throw new Error('Thư viện nén LZ-String chưa sẵn sàng.');
+    }
+    const profile = getActiveProfile();
+    let payload;
+
+    if (scope === 'tkb') {
+      payload = {
+        v: 1,
+        s: 'tkb',
+        p: profile.name,
+        tt: packTimetableForShare(appState.timetable)
+      };
+    } else {
+      const defMap = new Map(INITIAL_COURSES.map((c) => [c.id, c]));
+      const curIds = new Set(appState.courses.map((c) => c.id));
+      const deletedDefaultIds = INITIAL_COURSES.filter((c) => !curIds.has(c.id)).map((c) => c.id);
+
+      const movedSemesters = [];
+      const customOrEditedCourses = [];
+      appState.courses.forEach((c) => {
+        const def = defMap.get(c.id);
+        if (!def) {
+          customOrEditedCourses.push([c.id, c.hocKy, c.maHP, c.tenHP, c.loaiHP === 'Tự chọn' ? 1 : 0, c.soTC, c.ghiChu || '']);
+        } else if (def.maHP !== c.maHP || def.tenHP !== c.tenHP || def.soTC !== c.soTC || def.loaiHP !== c.loaiHP || def.ghiChu !== c.ghiChu) {
+          customOrEditedCourses.push([c.id, c.hocKy, c.maHP, c.tenHP, c.loaiHP === 'Tự chọn' ? 1 : 0, c.soTC, c.ghiChu || '']);
+        } else if (def.hocKy !== c.hocKy) {
+          movedSemesters.push([c.id, c.hocKy]);
+        }
+      });
+
+      const statusDiff = {};
+      appState.courses.forEach((c) => {
+        const defStatus = defMap.get(c.id)?.trangThai || 'Chưa học';
+        const curStatus = appState.statuses[c.id] || 'Chưa học';
+        if (curStatus !== defStatus) {
+          statusDiff[c.id] = STATUS_TO_CODE[curStatus] ?? 0;
+        }
+      });
+
+      const scoreHistDiff = {};
+      Object.entries(appState.scoreHistory || {}).forEach(([id, arr]) => {
+        if (Array.isArray(arr) && arr.length > 0) scoreHistDiff[id] = arr;
+      });
+
+      const cl = appState.gradChecklist || {};
+      payload = {
+        v: 1,
+        s: 'all',
+        p: profile.name,
+        tg: getGradTarget(),
+        st: statusDiff,
+        sh: scoreHistDiff,
+        el: appState.electives || {},
+        cp: appState.capstoneMode === 'topics' ? 1 : 0,
+        tk: appState.activeTrack || '',
+        mv: movedSemesters,
+        cc: customOrEditedCourses,
+        dc: deletedDefaultIds,
+        gc: [cl.gdtc ? 1 : 0, cl.gdqp ? 1 : 0, cl.english ? 1 : 0, cl.englishNote || '', cl.drlPassed ? 1 : 0, cl.drlScore ?? null],
+        tt: packTimetableForShare(appState.timetable)
+      };
+    }
+
+    const compressed = window.LZString.compressToEncodedURIComponent(JSON.stringify(payload));
+    const baseUrl = window.location.href.split('#')[0];
+    return {
+      url: `${baseUrl}#share=${scope}:${compressed}`,
+      compressedLength: compressed.length,
+      payload
+    };
+  }
+
+  function decodeShareHash(hashStr) {
+    if (!hashStr || typeof window.LZString === 'undefined') return null;
+    const match = String(hashStr).match(/^#share=(tkb|all):(.+)$/);
+    if (!match) return null;
+
+    const scope = match[1];
+    const encoded = match[2];
+    const jsonStr = window.LZString.decompressFromEncodedURIComponent(encoded);
+    if (!jsonStr) return null;
+
+    const data = JSON.parse(jsonStr);
+    if (!data || typeof data !== 'object') return null;
+
+    const timetable = unpackTimetableFromShare(data.tt);
+    const profileName = String(data.p || 'CNTT K50 (2026–2030)').slice(0, 60);
+
+    if (scope === 'tkb') {
+      return { scope: 'tkb', profileName, timetable };
+    }
+
+    // Reconstruct full Roadmap + TKB state from compact diff payload
+    const baseState = createDefaultState(false);
+    const deletedSet = new Set(Array.isArray(data.dc) ? data.dc.map(Number) : []);
+    let courses = cloneInitialCourses().filter((c) => !deletedSet.has(c.id));
+    const byId = new Map(courses.map((c) => [c.id, c]));
+
+    if (Array.isArray(data.mv)) {
+      data.mv.forEach(([id, hk]) => {
+        const target = byId.get(Number(id));
+        if (target && SEMESTER_MAP.has(hk)) {
+          target.hocKy = hk;
+          target.namHoc = SEMESTER_MAP.get(hk).namHoc;
+        }
+      });
+    }
+
+    if (Array.isArray(data.cc)) {
+      data.cc.forEach((tuple) => {
+        if (!Array.isArray(tuple) || tuple.length < 6) return;
+        const id = Number(tuple[0]);
+        const hocKy = SEMESTER_MAP.has(tuple[1]) ? tuple[1] : 'Kỳ 1';
+        const obj = {
+          id,
+          hocKy,
+          namHoc: SEMESTER_MAP.get(hocKy)?.namHoc || 'Năm 1',
+          maHP: String(tuple[2] || '').slice(0, 24),
+          tenHP: String(tuple[3] || '').slice(0, 140),
+          loaiHP: tuple[4] === 1 ? 'Tự chọn' : 'Bắt buộc',
+          soTC: Math.max(1, Math.min(15, Number(tuple[5]) || 3)),
+          trangThai: 'Chưa học',
+          diemHe10: null,
+          ghiChu: String(tuple[6] || '').slice(0, 160)
+        };
+        if (byId.has(id)) {
+          const existing = byId.get(id);
+          Object.assign(existing, obj);
+        } else {
+          courses.push(obj);
+          byId.set(id, obj);
+        }
+      });
+    }
+
+    const statuses = { ...baseState.statuses };
+    if (data.st && typeof data.st === 'object') {
+      Object.entries(data.st).forEach(([id, code]) => {
+        statuses[Number(id)] = CODE_TO_STATUS[Number(code)] || 'Chưa học';
+      });
+    }
+
+    const scoreHistory = {};
+    const scores = {};
+    courses.forEach((c) => {
+      scoreHistory[c.id] = [];
+      scores[c.id] = null;
+    });
+    if (data.sh && typeof data.sh === 'object') {
+      Object.entries(data.sh).forEach(([id, arr]) => {
+        if (Array.isArray(arr) && arr.length > 0) {
+          const clean = arr.map((v) => convertScore10(v)?.score10).filter((v) => v !== null && v !== undefined);
+          if (clean.length > 0) {
+            scoreHistory[Number(id)] = clean;
+            scores[Number(id)] = Math.max(...clean);
+          }
+        }
+      });
+    }
+
+    const gc = Array.isArray(data.gc) ? data.gc : [];
+    const fullState = mergeRawState({
+      courses,
+      statuses,
+      scores,
+      scoreHistory,
+      electives: data.el || {},
+      capstoneMode: data.cp === 1 ? 'topics' : 'thesis',
+      activeTrack: typeof data.tk === 'string' ? data.tk : '',
+      timetable,
+      gradChecklist: {
+        gdtc: Boolean(gc[0]),
+        gdqp: Boolean(gc[1]),
+        english: Boolean(gc[2]),
+        englishNote: String(gc[3] || ''),
+        drlPassed: Boolean(gc[4]),
+        drlScore: gc[5] !== undefined && gc[5] !== null ? Number(gc[5]) : null
+      },
+      reminders: []
+    });
+
+    return { scope: 'all', profileName, targetCredits: Number(data.tg) || 127, timetable, fullState };
+  }
+
+  function updateShareModalContent(scope = currentShareScope) {
+    currentShareScope = scope === 'all' ? 'all' : 'tkb';
+
+    const radioTkb = document.getElementById('shareScopeTkb');
+    const radioAll = document.getElementById('shareScopeAll');
+    if (radioTkb) radioTkb.checked = currentShareScope === 'tkb';
+    if (radioAll) radioAll.checked = currentShareScope === 'all';
+    document.querySelectorAll('.share-scope-card').forEach((card) => {
+      const input = card.querySelector('input[name="shareScope"]');
+      card.classList.toggle('active', Boolean(input && input.checked));
+    });
+
+    const urlInput = document.getElementById('shareUrlInput');
+    const metaStrip = document.getElementById('shareMetaStrip');
+    const qrBox = document.getElementById('shareQrBox');
+    const qrHint = document.getElementById('shareQrHint');
+    const dlBtn = document.getElementById('downloadShareQrBtn');
+
+    if (typeof window.LZString === 'undefined') {
+      urlInput.value = '';
+      metaStrip.textContent = 'Không tải được thư viện nén LZ-String. Vui lòng kiểm tra kết nối mạng.';
+      qrBox.innerHTML = '<span style="font-size:0.78rem;color:#64748B;text-align:center;">Cần kết nối Internet để tạo mã QR.</span>';
+      if (dlBtn) dlBtn.disabled = true;
+      return;
+    }
+
+    if (currentShareScope === 'tkb' && appState.timetable.length === 0) {
+      metaStrip.textContent = 'Lưu ý: Thời khóa biểu hiện đang trống (0 buổi). Bạn có thể bấm "Tạo TKB mẫu Kỳ 1" trước hoặc chuyển sang chia sẻ Toàn bộ Lộ trình.';
+    }
+
+    const encoded = encodeSharePayload(currentShareScope);
+    currentShareUrl = encoded.url;
+    urlInput.value = currentShareUrl;
+
+    if (currentShareScope === 'tkb') {
+      if (appState.timetable.length > 0) {
+        metaStrip.textContent = `Phạm vi: Chỉ Thời khóa biểu (${appState.timetable.length} buổi học · KHÔNG kèm điểm số) · Độ dài link: ${currentShareUrl.length} ký tự`;
+      }
+    } else {
+      const stats = computeStats();
+      metaStrip.textContent = `Phạm vi: Toàn bộ Lộ trình (${appState.courses.length} môn · ${stats.passedCredits} TC đã qua) & TKB (${appState.timetable.length} buổi) · Độ dài link: ${currentShareUrl.length} ký tự`;
+    }
+
+    qrBox.innerHTML = '';
+    if (typeof window.QRCode === 'undefined') {
+      qrBox.innerHTML = '<span style="font-size:0.78rem;color:#64748B;text-align:center;padding:12px;">Thư viện QRCodeJS chưa tải xong. Bạn vẫn có thể sao chép Link ở trên.</span>';
+      if (dlBtn) dlBtn.disabled = true;
+      return;
+    }
+
+    if (currentShareUrl.length > 2600) {
+      qrBox.innerHTML = '<span style="font-size:0.78rem;color:#B45309;text-align:center;padding:14px;max-width:200px;">Dữ liệu toàn khóa vượt quá dung lượng tối đa của Mã QR. Hãy dùng nút <strong>Sao chép Link</strong> hoặc chuyển sang chế độ <strong>Chỉ chia sẻ TKB</strong>!</span>';
+      if (qrHint) qrHint.textContent = 'Đường dẫn phía trên vẫn hoạt động đầy đủ khi sao chép và gửi trực tiếp.';
+      if (dlBtn) dlBtn.disabled = true;
+      return;
+    }
+
+    try {
+      new window.QRCode(qrBox, {
+        text: currentShareUrl,
+        width: 192,
+        height: 192,
+        colorDark: '#0F172A',
+        colorLight: '#FFFFFF',
+        correctLevel: window.QRCode.CorrectLevel.L
+      });
+      if (qrHint) qrHint.textContent = 'Quét mã QR bằng camera điện thoại hoặc Zalo để mở ngay Thời khóa biểu / Lộ trình.';
+      if (dlBtn) dlBtn.disabled = false;
+    } catch {
+      qrBox.innerHTML = '<span style="font-size:0.78rem;color:#B45309;text-align:center;padding:14px;max-width:200px;">Không thể vẽ mã QR cho độ dài dữ liệu này — vui lòng dùng nút <strong>Sao chép Link</strong>.</span>';
+      if (dlBtn) dlBtn.disabled = true;
+    }
+  }
+
+  function openShareModal(defaultScope = 'tkb') {
+    currentShareScope = defaultScope === 'all' ? 'all' : 'tkb';
+    document.getElementById('shareModalBackdrop').classList.remove('hidden');
+    updateShareModalContent(currentShareScope);
+    refreshIcons();
+  }
+
+  function closeShareModal() {
+    document.getElementById('shareModalBackdrop').classList.add('hidden');
+  }
+
+  async function copyShareUrl() {
+    if (!currentShareUrl) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(currentShareUrl);
+      } else {
+        const input = document.getElementById('shareUrlInput');
+        input.select();
+        document.execCommand('copy');
+      }
+      showToast('Đã sao chép đường dẫn chia sẻ vào bộ nhớ tạm!', 'success');
+    } catch {
+      const input = document.getElementById('shareUrlInput');
+      input.select();
+      showToast('Hãy nhấn Ctrl+C để sao chép đường dẫn đang bôi đen.', 'info');
+    }
+  }
+
+  function downloadShareQrPng() {
+    const qrBox = document.getElementById('shareQrBox');
+    const srcCanvas = qrBox.querySelector('canvas');
+    const srcImg = qrBox.querySelector('img');
+    const source = srcCanvas || srcImg;
+    if (!source) {
+      showToast('Chưa có mã QR để tải xuống.', 'warning');
+      return;
+    }
+
+    const pad = 24;
+    const size = 240;
+    const out = document.createElement('canvas');
+    out.width = size + pad * 2;
+    out.height = size + pad * 2;
+    const ctx = out.getContext('2d');
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(source, pad, pad, size, size);
+
+    const a = document.createElement('a');
+    a.href = out.toDataURL('image/png');
+    a.download = currentShareScope === 'tkb' ? 'HUSC_QR_Thoi_khoa_bieu.png' : 'HUSC_QR_Lo_trinh_va_TKB.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    showToast('Đã tải xuống ảnh mã QR (.png)!', 'success');
+  }
+
+  function openReceiveShareModal(decoded) {
+    pendingSharedPayload = decoded;
+    const isTkb = decoded.scope === 'tkb';
+    document.getElementById('receiveShareTitle').textContent = isTkb
+      ? 'Bạn nhận được Thời khóa biểu được chia sẻ!'
+      : 'Bạn nhận được Toàn bộ Lộ trình & TKB được chia sẻ!';
+    document.getElementById('receiveShareSubtitle').textContent = `Nguồn hồ sơ: ${decoded.profileName} — Bạn muốn xem thử hay nhập đè vào dữ liệu hiện tại?`;
+
+    const box = document.getElementById('receiveSharePreviewBox');
+    if (isTkb) {
+      const listHtml =
+        decoded.timetable.length > 0
+          ? `<ul class="receive-preview-list">${decoded.timetable
+              .slice(0, 8)
+              .map((ev) => `<li><strong>${DAY_LABELS[ev.day]} (T${ev.startPeriod}–${ev.endPeriod}):</strong> ${escapeHtml(ev.maHP ? ev.maHP + ' — ' : '')}${escapeHtml(ev.tenHP)}${ev.room ? ` · Phòng ${escapeHtml(ev.room)}` : ''} (${formatWeekShort(ev)})</li>`)
+              .join('')}${decoded.timetable.length > 8 ? `<li>... và ${decoded.timetable.length - 8} buổi học khác.</li>` : ''}</ul>`
+          : '<p style="margin-top:6px;color:var(--text-muted);">Thời khóa biểu chia sẻ không có buổi học nào.</p>';
+      box.innerHTML = `
+        <div><strong>Phạm vi:</strong> Chỉ Thời khóa biểu (${decoded.timetable.length} buổi học — <em>không ảnh hưởng điểm số &amp; lộ trình của bạn</em>).</div>
+        ${listHtml}
+      `;
+    } else {
+      const tempCourses = decoded.fullState.courses || [];
+      const passedCount = tempCourses.filter((c) => decoded.fullState.statuses[c.id] === 'Đã qua').length;
+      const gradedCount = tempCourses.filter((c) => decoded.fullState.scores[c.id] !== null && decoded.fullState.scores[c.id] !== undefined).length;
+      box.innerHTML = `
+        <div><strong>Phạm vi:</strong> Toàn bộ Lộ trình học tập &amp; Thời khóa biểu.</div>
+        <ul class="receive-preview-list">
+          <li><strong>Hồ sơ chia sẻ:</strong> ${escapeHtml(decoded.profileName)} (Mục tiêu ${decoded.targetCredits} TC)</li>
+          <li><strong>Tổng học phần:</strong> ${tempCourses.length} môn (${passedCount} môn Đã qua · ${gradedCount} môn có điểm)</li>
+          <li><strong>Thời khóa biểu đính kèm:</strong> ${decoded.timetable.length} buổi học</li>
+        </ul>
+      `;
+    }
+
+    document.getElementById('receiveShareModalBackdrop').classList.remove('hidden');
+    refreshIcons();
+  }
+
+  function closeReceiveShareModal() {
+    document.getElementById('receiveShareModalBackdrop').classList.add('hidden');
+  }
+
+  function enterSharePreviewMode(decoded) {
+    if (!decoded) return;
+    if (sharePreviewBackup === null) {
+      sharePreviewBackup = {
+        state: cloneStateForHistory(appState),
+        profileName: getActiveProfile().name
+      };
+    }
+
+    if (decoded.scope === 'tkb') {
+      appState = mergeRawState({ ...cloneStateForHistory(sharePreviewBackup.state), timetable: decoded.timetable });
+    } else {
+      appState = mergeRawState(cloneStateForHistory(decoded.fullState));
+    }
+
+    const banner = document.getElementById('sharePreviewBanner');
+    document.getElementById('sharePreviewTitle').textContent =
+      decoded.scope === 'tkb'
+        ? `Đang xem thử Thời khóa biểu chia sẻ từ "${decoded.profileName}" (${decoded.timetable.length} buổi)`
+        : `Đang xem thử Lộ trình & TKB chia sẻ từ "${decoded.profileName}"`;
+    document.getElementById('sharePreviewDesc').textContent = 'Dữ liệu cá nhân của bạn trong trình duyệt vẫn nguyên vẹn — bấm "Thoát xem thử" bất cứ lúc nào để quay lại.';
+    banner.classList.remove('hidden');
+
+    closeReceiveShareModal();
+    activeTimetableWeek = 'all';
+    populateWeekFilterSelect();
+    switchSection(decoded.scope === 'tkb' ? 'timetable' : 'roadmap');
+    renderAllViews();
+    showToast('Đang mở ở Chế độ Xem thử an toàn (chưa ghi đè dữ liệu gốc).', 'info');
+  }
+
+  function exitSharePreviewMode() {
+    if (sharePreviewBackup === null) return;
+    appState = mergeRawState(sharePreviewBackup.state);
+    sharePreviewBackup = null;
+    pendingSharedPayload = null;
+    document.getElementById('sharePreviewBanner').classList.add('hidden');
+    syncWhatIfFromStudying(true);
+    renderAllViews();
+    showToast('Đã thoát chế độ xem thử — Dữ liệu gốc của bạn vẫn nguyên vẹn!', 'success');
+  }
+
+  function applySharedPayloadOverwrite(decoded) {
+    if (!decoded) return;
+    // Nếu đang ở chế độ xem thử, khôi phục trạng thái gốc trước để Undo snapshot lưu đúng dữ liệu cũ của người nhận
+    if (sharePreviewBackup !== null) {
+      appState = mergeRawState(sharePreviewBackup.state);
+      sharePreviewBackup = null;
+      document.getElementById('sharePreviewBanner').classList.add('hidden');
+    }
+
+    pushUndoSnapshot(decoded.scope === 'tkb' ? 'Nhập TKB từ link chia sẻ' : 'Nhập Lộ trình & TKB từ link chia sẻ');
+
+    if (decoded.scope === 'tkb') {
+      appState.timetable = decoded.timetable.map((item) => ({ ...item }));
+    } else {
+      appState = mergeRawState(cloneStateForHistory(decoded.fullState));
+    }
+
+    pendingSharedPayload = null;
+    saveState();
+    closeReceiveShareModal();
+    activeTimetableWeek = 'all';
+    populateWeekFilterSelect();
+    syncWhatIfFromStudying(true);
+    switchSection(decoded.scope === 'tkb' ? 'timetable' : 'roadmap');
+    renderAllViews();
+    showToast(
+      decoded.scope === 'tkb'
+        ? `Đã nhập ${decoded.timetable.length} buổi Thời khóa biểu từ link chia sẻ!`
+        : `Đã nhập toàn bộ Lộ trình & TKB từ "${decoded.profileName}"!`,
+      'success',
+      { showUndo: true }
+    );
+  }
+
+  function checkUrlShareHash() {
+    const rawHash = window.location.hash || '';
+    if (!rawHash.startsWith('#share=')) return;
+    try {
+      const decoded = decodeShareHash(rawHash);
+      // Xóa sạch hash trên thanh địa chỉ để tải lại trang không mở lại hộp thoại cũ
+      try {
+        window.history.replaceState(null, '', window.location.href.split('#')[0]);
+      } catch { /* ignore */ }
+
+      if (!decoded) {
+        showToast('Đường dẫn chia sẻ không hợp lệ hoặc đã bị cắt xén.', 'error');
+        return;
+      }
+      openReceiveShareModal(decoded);
+    } catch {
+      try {
+        window.history.replaceState(null, '', window.location.href.split('#')[0]);
+      } catch { /* ignore */ }
+      showToast('Không thể giải mã dữ liệu chia sẻ từ đường dẫn này.', 'error');
+    }
+  }
+
   function showToast(message, type = 'info', options = {}) {
     const container = document.getElementById('toastContainer');
     const iconMap = { success: 'check-circle-2', info: 'info', warning: 'alert-triangle', error: 'x-circle' };
@@ -5191,12 +6018,34 @@ ${activeReminders}`;
     document.querySelectorAll('[data-jump-section]').forEach((btn) => btn.addEventListener('click', () => switchSection(btn.dataset.jumpSection)));
     document.querySelector('.brand')?.addEventListener('click', (e) => { e.preventDefault(); switchSection('dashboard'); });
 
-    // Theme, Command Palette & Undo
+    // Theme, Privacy Blur, Command Palette & Undo
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
       applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
     });
+    document.getElementById('privacyToggleBtn').addEventListener('click', togglePrivacyMode);
     document.getElementById('openCmdPaletteBtn').addEventListener('click', openCmdPalette);
     document.getElementById('headerUndoBtn').addEventListener('click', performUndo);
+
+    // Share Link / QR & Receive Shared Data Modals
+    document.getElementById('openShareRoadmapBtn').addEventListener('click', () => openShareModal('tkb'));
+    document.getElementById('openShareTimetableBtn').addEventListener('click', () => openShareModal('tkb'));
+    document.getElementById('closeShareModalBtn').addEventListener('click', closeShareModal);
+    document.getElementById('doneShareModalBtn').addEventListener('click', closeShareModal);
+    document.getElementById('shareModalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'shareModalBackdrop') closeShareModal(); });
+    document.querySelectorAll('input[name="shareScope"]').forEach((rad) => {
+      rad.addEventListener('change', (e) => updateShareModalContent(e.target.value));
+    });
+    document.getElementById('copyShareUrlBtn').addEventListener('click', copyShareUrl);
+    document.getElementById('downloadShareQrBtn').addEventListener('click', downloadShareQrPng);
+
+    document.getElementById('closeReceiveShareBtn').addEventListener('click', () => { pendingSharedPayload = null; closeReceiveShareModal(); });
+    document.getElementById('dismissSharedBtn').addEventListener('click', () => { pendingSharedPayload = null; closeReceiveShareModal(); });
+    document.getElementById('receiveShareModalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'receiveShareModalBackdrop') { pendingSharedPayload = null; closeReceiveShareModal(); } });
+    document.getElementById('previewSharedBtn').addEventListener('click', () => enterSharePreviewMode(pendingSharedPayload));
+    document.getElementById('importSharedOverwriteBtn').addEventListener('click', () => applySharedPayloadOverwrite(pendingSharedPayload));
+    document.getElementById('applyPreviewToLocalBtn').addEventListener('click', () => applySharedPayloadOverwrite(pendingSharedPayload));
+    document.getElementById('exitSharePreviewBtn').addEventListener('click', exitSharePreviewMode);
+    window.addEventListener('hashchange', checkUrlShareHash);
 
     const cmdBackdrop = document.getElementById('cmdPaletteBackdrop');
     const cmdInput = document.getElementById('cmdPaletteInput');
@@ -5488,7 +6337,17 @@ ${activeReminders}`;
     clearSearchBtn.addEventListener('click', () => { searchQuery = ''; syncFilterInputs(); renderRoadmap(); searchInput.focus(); });
     document.getElementById('typeFilterSelect').addEventListener('change', (e) => { typeFilter = e.target.value; renderRoadmap(); });
     document.getElementById('statusFilterSelect').addEventListener('change', (e) => { statusFilter = e.target.value; renderRoadmap(); });
-    const resetFilters = () => { searchQuery = ''; typeFilter = 'all'; statusFilter = 'all'; syncFilterInputs(); renderRoadmap(); };
+    document.getElementById('rescueFilterBtn').addEventListener('click', () => {
+      rescueFilterOnly = !rescueFilterOnly;
+      if (rescueFilterOnly && activeSemesterTab !== 'all') {
+        const allCourses = getResolvedCourses();
+        const inCurrentTab = allCourses.some((c) => c.hocKy === activeSemesterTab && isRescueCourse(c));
+        const inAnyTab = allCourses.some((c) => isRescueCourse(c));
+        if (!inCurrentTab && inAnyTab) activeSemesterTab = 'all';
+      }
+      renderRoadmap();
+    });
+    const resetFilters = () => { searchQuery = ''; typeFilter = 'all'; statusFilter = 'all'; rescueFilterOnly = false; syncFilterInputs(); renderRoadmap(); };
     document.getElementById('resetFiltersBtn').addEventListener('click', resetFilters);
     document.getElementById('emptyResetFiltersBtn').addEventListener('click', resetFilters);
 
@@ -5673,6 +6532,8 @@ ${activeReminders}`;
         closePrereqMapModal();
         closeCourseModal();
         closeProfileModal();
+        closeShareModal();
+        closeReceiveShareModal();
         return;
       }
 
@@ -5748,11 +6609,13 @@ ${activeReminders}`;
 
   function bootstrap() {
     initTheme();
+    initPrivacyMode();
     bindEvents();
     updateUndoButtonUi();
     syncWhatIfFromStudying(true);
     renderAllViews();
     initWelcomeMessage();
+    checkUrlShareHash();
 
     if (notifTickerId) clearInterval(notifTickerId);
     notifTickerId = setInterval(() => {
