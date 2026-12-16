@@ -22,8 +22,8 @@
     PRIVACY: 'husc_cntt_k50_privacy_blur'
   };
 
-  const VALID_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'];
-  const DEFAULT_MODEL = 'gemini-2.5-flash';
+  const VALID_MODELS = ['gemini-3.5-flash-lite'];
+  const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
 
   // Danh sách 8 học kỳ chính + 3 Học kỳ Hè
   const SEMESTER_OVERVIEW = [
@@ -729,7 +729,7 @@
   function sanitizeStoredModel() {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.MODEL);
-      if (saved && !VALID_MODELS.includes(saved)) {
+      if (saved !== null && !VALID_MODELS.includes(saved)) {
         localStorage.setItem(STORAGE_KEYS.MODEL, DEFAULT_MODEL);
       }
     } catch { /* ignore */ }
