@@ -1722,16 +1722,46 @@ code {
 
 .course-table tbody tr {
   border-bottom: 1px solid var(--border-color);
-  transition: background-color var(--transition);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .course-table tbody tr:last-child { border-bottom: none; }
-.course-table tbody tr:hover { background: var(--bg-page); }
 .course-table tbody tr.row-passed { background: rgba(16, 185, 129, 0.04); }
 .course-table tbody tr.row-studying { background: rgba(37, 99, 235, 0.04); }
 .course-table tbody tr.row-failed { background: rgba(239, 68, 68, 0.05); }
 .course-table tbody tr.row-prereq { box-shadow: inset 3px 0 0 var(--warning); }
 .course-table tbody tr.row-prereq.row-passed { box-shadow: inset 3px 0 0 var(--success); }
+
+/* Single-Row Hover Highlight (Pure CSS :hover) */
+.course-table tbody tr:hover {
+  background: rgba(37, 99, 235, 0.085);
+  box-shadow: inset 3px 0 0 #3B82F6;
+}
+
+[data-theme="dark"] .course-table tbody tr:hover {
+  background: rgba(59, 130, 246, 0.16);
+  box-shadow: inset 3px 0 0 #60A5FA;
+}
+
+.course-table tbody tr:hover .course-code-pill {
+  background: var(--husc-tint);
+  border-color: rgba(59, 130, 246, 0.45);
+  color: var(--husc-royal);
+}
+
+[data-theme="dark"] .course-table tbody tr:hover .course-code-pill {
+  background: rgba(59, 130, 246, 0.24);
+  border-color: rgba(96, 165, 250, 0.55);
+  color: #BFDBFE;
+}
+
+.course-table tbody tr:hover .course-name-main {
+  color: var(--husc-navy);
+}
+
+[data-theme="dark"] .course-table tbody tr:hover .course-name-main {
+  color: #FFFFFF;
+}
 
 .course-table td {
   padding: 11px 10px;
@@ -1739,7 +1769,7 @@ code {
 }
 
 .col-stt { width: 42px; text-align: center; color: var(--text-muted); font-weight: 600; }
-.col-term { width: 82px; white-space: nowrap; }
+.col-term { width: 126px; min-width: 126px; white-space: nowrap; }
 .col-code { width: 104px; white-space: nowrap; }
 .col-type { width: 88px; white-space: nowrap; }
 .col-tc { width: 52px; text-align: center; white-space: nowrap; }
@@ -1750,6 +1780,60 @@ code {
 .term-badge { display: inline-flex; flex-direction: column; line-height: 1.25; }
 .term-ky { font-weight: 700; font-size: 0.81rem; color: var(--text-primary); }
 .term-nam { font-size: 0.71rem; color: var(--text-muted); }
+
+/* Inline Semester Selector per Course Row */
+.term-select {
+  width: 116px;
+  max-width: 100%;
+  padding: 5px 6px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  outline: none;
+  transition: border-color var(--transition), background-color var(--transition), box-shadow var(--transition);
+}
+
+.term-select:hover {
+  border-color: var(--husc-royal);
+}
+
+.term-select:focus {
+  border-color: var(--husc-royal);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+}
+
+.term-select option {
+  background-color: #FFFFFF;
+  color: #0F172A;
+  font-weight: 500;
+}
+
+[data-theme="dark"] .term-select {
+  background-color: #1E293B;
+  color: #F8FAFC;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .term-select option {
+  background-color: #1E293B;
+  color: #F8FAFC;
+}
+
+.term-select.is-summer {
+  background-color: var(--warning-bg);
+  border-color: var(--warning-border);
+  color: var(--warning-text);
+}
+
+[data-theme="dark"] .term-select.is-summer {
+  background-color: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.42);
+  color: #FCD34D;
+}
 
 .course-code-pill {
   display: inline-flex;
@@ -1762,6 +1846,7 @@ code {
   background: var(--bg-subtle);
   color: var(--husc-navy);
   border: 1px solid var(--border-color);
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 [data-theme="dark"] .course-code-pill { color: #93C5FD; }
@@ -1784,6 +1869,7 @@ code {
   font-weight: 600;
   color: var(--text-primary);
   line-height: 1.38;
+  transition: color 0.15s ease;
 }
 
 .elective-picker-wrap {

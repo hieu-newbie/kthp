@@ -2068,6 +2068,19 @@
     showToast(`Đã nạp ${course.maHP} vào bảng Giả lập What-if với mức cải thiện 8.5 (A)!`, 'success');
   }
 
+  function buildTermSelectHtml(courseId, currentHocKy, maHP) {
+    const isSummer = Boolean(SEMESTER_MAP.get(currentHocKy)?.isSummer);
+    const optionsHtml = SEMESTER_OVERVIEW.map((s) => {
+      const label = s.isSummer ? `Kỳ ${s.hocKy}` : `${s.hocKy} (${s.namHoc})`;
+      return `<option value="${escapeHtml(s.hocKy)}" ${s.hocKy === currentHocKy ? 'selected' : ''}>${escapeHtml(label)}</option>`;
+    }).join('');
+    return `
+      <select class="term-select${isSummer ? ' is-summer' : ''}" data-select-term="${courseId}" aria-label="Chọn kỳ học môn ${escapeHtml(maHP)}" title="Đổi kỳ dự kiến học môn ${escapeHtml(maHP)}">
+        ${optionsHtml}
+      </select>
+    `;
+  }
+
   function renderCourseTable(courses) {
     const tbody = document.getElementById('courseTableBody');
     const emptyEl = document.getElementById('emptyCoursesState');
@@ -2190,10 +2203,7 @@
           <tr class="${rowClasses}" data-course-id="${c.id}">
             <td class="col-stt">${idx + 1}</td>
             <td class="col-term">
-              <div class="term-badge">
-                <span class="term-ky">${escapeHtml(c.hocKy)}</span>
-                <span class="term-nam">${escapeHtml(c.namHoc)}</span>
-              </div>
+              ${buildTermSelectHtml(c.id, c.hocKy, c.maHP)}
             </td>
             <td class="col-code">
               <span class="course-code-pill">${escapeHtml(c.maHP)}</span>
@@ -2261,6 +2271,9 @@
       .join('');
 
     // Events on Roadmap rows
+    tbody.querySelectorAll('[data-select-term]').forEach((sel) => {
+      sel.addEventListener('change', () => updateCourseSemester(Number(sel.dataset.selectTerm), sel.value));
+    });
     tbody.querySelectorAll('.js-try-improve').forEach((btn) => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -2361,6 +2374,20 @@
       el.select();
       el.scrollIntoView({ block: 'nearest' });
     }
+  }
+
+  function updateCourseSemester(courseId, newHocKy) {
+    const course = appState.courses.find((c) => c.id === courseId);
+    const semMeta = SEMESTER_MAP.get(newHocKy);
+    if (!course || !semMeta || course.hocKy === newHocKy) return;
+
+    const label = semMeta.isSummer ? `Kỳ ${semMeta.hocKy}` : `${semMeta.hocKy} (${semMeta.namHoc})`;
+    pushUndoSnapshot(`Đổi kỳ học ${course.maHP} → ${label}`);
+    course.hocKy = semMeta.hocKy;
+    course.namHoc = semMeta.namHoc;
+    saveState();
+    renderAllViews();
+    showToast(`Đã chuyển ${course.maHP} sang ${label}.`, 'success', { showUndo: true });
   }
 
   function updateCourseStatus(courseId, newStatus) {
