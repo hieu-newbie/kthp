@@ -21,7 +21,7 @@
   <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=20261216-9" />
+  <link rel="stylesheet" href="style.css?v=20261216-10" />
 </head>
 <body>
   <!-- ======================== HEADER ======================== -->
@@ -55,9 +55,13 @@
           <i data-lucide="calendar-days"></i>
           <span>Thời khóa biểu</span>
         </button>
-        <button type="button" class="nav-link" data-section="ai-handbook">
+        <button type="button" class="nav-link" data-section="ai">
           <i data-lucide="sparkles"></i>
-          <span>AI &amp; Quy chế</span>
+          <span>Trợ lý AI</span>
+        </button>
+        <button type="button" class="nav-link" data-section="handbook">
+          <i data-lucide="book-open"></i>
+          <span>Quy chế</span>
         </button>
       </nav>
 
@@ -205,7 +209,7 @@
     </div>
   </header>
 
-  <!-- Mobile Bottom Navigation (5 Modules) -->
+  <!-- Mobile Bottom Navigation (6 Modules) -->
   <nav class="mobile-nav" aria-label="Điều hướng di động">
     <button type="button" class="mobile-nav-btn active" data-section="dashboard">
       <i data-lucide="layout-dashboard"></i>
@@ -223,9 +227,13 @@
       <i data-lucide="calendar-days"></i>
       <span>TKB</span>
     </button>
-    <button type="button" class="mobile-nav-btn" data-section="ai-handbook">
+    <button type="button" class="mobile-nav-btn" data-section="ai">
       <i data-lucide="sparkles"></i>
-      <span>AI &amp; QC</span>
+      <span>Trợ lý AI</span>
+    </button>
+    <button type="button" class="mobile-nav-btn" data-section="handbook">
+      <i data-lucide="book-open"></i>
+      <span>Quy chế</span>
     </button>
   </nav>
 
@@ -283,7 +291,7 @@
             <i data-lucide="check-square"></i>
             <span>Cập nhật tiến độ &amp; điểm</span>
           </button>
-          <button type="button" class="btn btn-outline-light" data-jump-section="ai-handbook">
+          <button type="button" class="btn btn-outline-light" data-jump-section="ai">
             <i data-lucide="sparkles"></i>
             <span>Hỏi Trợ lý AI ngay</span>
           </button>
@@ -1104,20 +1112,20 @@
       </div>
     </section>
 
-    <!-- ==================== MODULE 5: AI ASSISTANT & HANDBOOK ==================== -->
-    <section id="section-ai-handbook" class="app-section" aria-labelledby="aiHeading">
+    <!-- ==================== MODULE 5: AI ACADEMIC ASSISTANT ==================== -->
+    <section id="section-ai" class="app-section" aria-labelledby="aiHeading">
       <div class="section-header">
         <div>
-          <h1 id="aiHeading">Trợ lý AI Học vụ &amp; Cẩm nang Quy chế HUSC</h1>
+          <h1 id="aiHeading">Trợ lý AI Học vụ HUSC</h1>
           <p class="section-subtitle">
-            AI tự động đọc tiến độ tín chỉ, CPA thực tế, môn điểm thấp và Thời khóa biểu hiện tại của bạn để tư vấn chuẩn xác.
+            AI tự động đọc hồ sơ sinh viên, tiến độ tín chỉ, CPA thực tế, môn điểm thấp và Thời khóa biểu hiện tại của bạn để tư vấn chuẩn xác.
           </p>
         </div>
         <div class="section-header-actions">
-          <a href="#handbookAnchor" class="btn btn-outline btn-sm">
-            <i data-lucide="book-open-check"></i>
-            <span>Xem Cẩm nang &amp; 3 Định hướng</span>
-          </a>
+          <button type="button" class="btn btn-outline btn-sm" data-jump-section="handbook">
+            <i data-lucide="book-open"></i>
+            <span>Mở Cẩm nang Quy chế</span>
+          </button>
           <button type="button" class="btn btn-secondary btn-sm" id="aiSettingsShortcutBtn">
             <i data-lucide="sliders-horizontal"></i>
             <span>Cấu hình API Key</span>
@@ -1229,14 +1237,43 @@
           </form>
         </div>
       </div>
+    </section>
 
-      <!-- ===== CẨM NANG QUY CHẾ, 3 ĐỊNH HƯỚNG & 3 NGUYÊN TẮC VÀNG ===== -->
-      <div class="handbook-divider" id="handbookAnchor">
-        <span>Cẩm nang Quy chế &amp; Định hướng Chuyên ngành CNTT K50</span>
+    <!-- ==================== MODULE 6: REGULATIONS & HANDBOOK ==================== -->
+    <section id="section-handbook" class="app-section" aria-labelledby="handbookHeading">
+      <div class="section-header">
+        <div>
+          <h1 id="handbookHeading">Cẩm nang Quy chế học vụ &amp; Định hướng CNTT HUSC</h1>
+          <p class="section-subtitle">
+            Tra cứu nhanh quy chế tín chỉ, áp dụng 1 chạm 3 định hướng chuyên ngành và nắm vững 3 nguyên tắc vàng ra trường đúng hạn / sớm 3.5 năm.
+          </p>
+        </div>
+        <div class="section-header-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-jump-section="ai">
+            <i data-lucide="sparkles"></i>
+            <span>Hỏi Trợ lý AI</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" data-jump-section="roadmap">
+            <i data-lucide="map"></i>
+            <span>Về Lộ trình 4 năm</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Search Bar for Regulations & Handbook -->
+      <div class="card handbook-search-bar">
+        <div class="search-input-wrap">
+          <i data-lucide="search"></i>
+          <input type="search" id="handbookSearchInput" placeholder="Tra cứu nhanh quy chế, tín chỉ, CPA, học lại 5%, cảnh báo học vụ, định hướng AI/Web/ATTT..." autocomplete="off" />
+          <button type="button" class="clear-search-btn hidden" id="clearHandbookSearchBtn" aria-label="Xóa tìm kiếm quy chế">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <span class="handbook-search-meta" id="handbookSearchMeta">Đang hiển thị toàn bộ 3 định hướng, 3 nguyên tắc vàng &amp; 6 mục quy chế</span>
       </div>
 
       <!-- 3 Career Tracks -->
-      <div class="handbook-block">
+      <div class="handbook-block" id="handbookBlockTracks">
         <div class="block-heading">
           <span class="block-number">01</span>
           <div>
@@ -1250,7 +1287,7 @@
       </div>
 
       <!-- 3 Golden Principles -->
-      <div class="handbook-block">
+      <div class="handbook-block" id="handbookBlockPrinciples">
         <div class="block-heading">
           <span class="block-number">02</span>
           <div>
@@ -1264,44 +1301,64 @@
       </div>
 
       <!-- Quick Regulations Summary -->
-      <div class="handbook-block">
+      <div class="handbook-block" id="handbookBlockRegs">
         <div class="block-heading">
           <span class="block-number">03</span>
           <div>
-            <h2>Tóm tắt Quy chế học vụ tín chỉ HUSC cần nhớ</h2>
-            <p>Các mốc quan trọng về điều kiện tốt nghiệp, khối lượng tín chỉ, xếp hạng bằng và cảnh báo học vụ.</p>
+            <h2>Bảng tra cứu nhanh Quy chế học vụ tín chỉ HUSC</h2>
+            <p>Các mốc quan trọng về điều kiện tốt nghiệp, khối lượng tín chỉ, xếp hạng bằng, học cải thiện và cảnh báo học vụ.</p>
           </div>
         </div>
-        <div class="reg-cards-grid">
+        <div class="reg-cards-grid" id="regulationsCardsGrid">
           <div class="reg-item">
             <div class="reg-item-icon blue"><i data-lucide="award"></i></div>
             <div>
               <h4>Điều kiện xét tốt nghiệp (CNTT K50)</h4>
-              <p>Tích lũy tối thiểu <strong>127 tín chỉ</strong> (đúng cơ cấu bắt buộc &amp; tự chọn), <strong>CPA tích lũy &ge; 2.00/4.0</strong>, hoàn thành chứng chỉ <strong>GDTC, GDQP-AN</strong> &amp; chuẩn đầu ra Ngoại ngữ.</p>
+              <p>Tích lũy tối thiểu <strong>127 tín chỉ</strong> (<strong>111 TC Bắt buộc</strong> + <strong>16 TC Tự chọn &amp; TN</strong>, lộ trình chuẩn 139 TC dư 12 TC dự phòng), <strong>CPA tích lũy &ge; 2.00/4.0</strong>, hoàn thành chứng chỉ <strong>GDTC, GDQP-AN</strong>, chuẩn đầu ra Ngoại ngữ &amp; Điểm rèn luyện đạt yêu cầu.</p>
             </div>
           </div>
           <div class="reg-item">
             <div class="reg-item-icon emerald"><i data-lucide="calendar-range"></i></div>
             <div>
               <h4>Khối lượng đăng ký tín chỉ mỗi kỳ</h4>
-              <p>Học kỳ chính đăng ký trung bình <strong>14–20 TC/kỳ</strong> (tối đa ~24–25 TC tùy học lực). Sinh viên bị cảnh báo học vụ bị giới hạn tối đa <strong>14 TC/kỳ</strong>. Học kỳ hè tối ưu 4–8 TC.</p>
+              <p>Học kỳ chính đăng ký trung bình <strong>14–20 TC/kỳ</strong> (tối đa ~24–25 TC tùy học lực). Sinh viên bị cảnh báo học vụ bị giới hạn tối đa <strong>14 TC/kỳ</strong>. Học kỳ hè tối ưu 4–8 TC để học vượt.</p>
             </div>
           </div>
           <div class="reg-item">
             <div class="reg-item-icon amber"><i data-lucide="medal"></i></div>
             <div>
               <h4>Xếp hạng bằng tốt nghiệp theo CPA Hệ 4</h4>
-              <p><strong>Xuất sắc:</strong> 3.60–4.00 &middot; <strong>Giỏi:</strong> 3.20–3.59 &middot; <strong>Khá:</strong> 2.50–3.19 &middot; <strong>Trung bình:</strong> 2.00–2.49. Học lại quá 5% tổng TC sẽ hạ 1 bậc với hạng Giỏi/Xuất sắc.</p>
+              <p><strong>Xuất sắc:</strong> 3.60–4.00 &middot; <strong>Giỏi:</strong> 3.20–3.59 &middot; <strong>Khá:</strong> 2.50–3.19 &middot; <strong>Trung bình:</strong> 2.00–2.49. Học lại/cải thiện quá <strong>5% tổng TC</strong> sẽ hạ 1 bậc đối với hạng Giỏi / Xuất sắc.</p>
             </div>
           </div>
           <div class="reg-item">
             <div class="reg-item-icon red"><i data-lucide="shield-alert"></i></div>
             <div>
               <h4>Cảnh báo học vụ &amp; Môn tiên quyết</h4>
-              <p>Giữ CPA &ge; 2.00 và tránh điểm F ở 4 môn tiên quyết <code>TIN2015</code>, <code>TIN3084</code>, <code>TIN3183</code>, <code>TIN3044</code> để không bị chậm đồ án chuyên ngành 1–2 học kỳ.</p>
+              <p>Giữ <strong>CPA &ge; 2.00</strong> và tránh điểm F ở 4 môn tiên quyết <code>TIN2015</code> (5 TC), <code>TIN3084</code> (4 TC), <code>TIN3183</code> (3 TC), <code>TIN3044</code> (4 TC) để không bị chậm đồ án chuyên ngành 1–2 học kỳ.</p>
+            </div>
+          </div>
+          <div class="reg-item">
+            <div class="reg-item-icon blue"><i data-lucide="history"></i></div>
+            <div>
+              <h4>Quy định Học lại &amp; Học cải thiện điểm</h4>
+              <p>Học phần điểm <strong>F (&lt; 4.0)</strong> bắt buộc học lại. Học phần điểm <strong>D, D+, C (4.0–6.4)</strong> nên đăng ký học cải thiện — hệ thống tự lấy <strong>điểm cao nhất</strong> tính vào CPA. Lưu ý giữ tổng TC học lại &le; 5% (~6 TC) nếu nhắm bằng Giỏi/Xuất sắc.</p>
+            </div>
+          </div>
+          <div class="reg-item">
+            <div class="reg-item-icon emerald"><i data-lucide="sun"></i></div>
+            <div>
+              <h4>Học kỳ Hè &amp; Lựa chọn Tốt nghiệp Kỳ 8</h4>
+              <p>Tận dụng <strong>Kỳ Hè Năm 1–2</strong> học vượt Lý luận chính trị (<code>LLCT...</code>) và Toán (<code>TOA...</code>). Tại Kỳ 8, linh hoạt chọn <strong>Khóa luận tốt nghiệp (<code>TIN4019</code> – 10 TC)</strong> hoặc <strong>3 Chuyên đề TN (<code>TIN4054 + TIN4713 + TIN4723</code> – 10 TC)</strong>.</p>
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="card empty-state hidden" id="handbookEmptyState">
+        <i data-lucide="search-x"></i>
+        <h3>Không tìm thấy nội dung quy chế phù hợp</h3>
+        <p>Hãy thử từ khóa khác như <code>127 TC</code>, <code>CPA</code>, <code>học lại</code>, <code>tiên quyết</code> hoặc <code>AI</code>.</p>
       </div>
     </section>
 
@@ -1985,6 +2042,6 @@
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Main Application Script -->
-  <script src="script.js?v=20261216-9" defer></script>
+  <script src="script.js?v=20261216-10" defer></script>
 </body>
 </html>

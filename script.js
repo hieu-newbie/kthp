@@ -157,7 +157,7 @@
     { id: 23, namHoc: 'Năm 2', hocKy: 'Kỳ 4', maHP: 'TIN3142', tenHP: 'Thực tập viết niên luận', loaiHP: 'Bắt buộc', soTC: 2, trangThai: 'Chưa học', diemHe10: null, ghiChu: 'Làm quen nghiên cứu & viết báo cáo' },
     { id: 24, namHoc: 'Năm 2', hocKy: 'Kỳ 4', maHP: 'LLCTXH2', tenHP: 'Chủ nghĩa xã hội khoa học', loaiHP: 'Bắt buộc', soTC: 2, trangThai: 'Chưa học', diemHe10: null, ghiChu: 'Lý luận chính trị' },
     { id: 25, namHoc: 'Năm 2', hocKy: 'Kỳ 4', maHP: 'LLCTLS2', tenHP: 'Lịch sử Đảng Cộng sản Việt Nam', loaiHP: 'Bắt buộc', soTC: 2, trangThai: 'Chưa học', diemHe10: null, ghiChu: 'Lý luận chính trị' },
-    { id: 26, namHoc: 'Năm 2', hocKy: 'Kỳ 4', maHP: 'Tự chọn 1', tenHP: 'Môn tự chọn cơ sở (VD: TIN4613 Lập trình Web / TIN4063 Mã nguồn mở)', loaiHP: 'Tự chọn', soTC: 3, trangThai: 'Chưa học', diemHe10: null, ghiChu: 'Chọn theo định hướng ở mục AI & Quy chế', isElectiveSlot: true },
+    { id: 26, namHoc: 'Năm 2', hocKy: 'Kỳ 4', maHP: 'Tự chọn 1', tenHP: 'Môn tự chọn cơ sở (VD: TIN4613 Lập trình Web / TIN4063 Mã nguồn mở)', loaiHP: 'Tự chọn', soTC: 3, trangThai: 'Chưa học', diemHe10: null, ghiChu: 'Chọn theo định hướng ở mục Quy chế', isElectiveSlot: true },
 
     // ===== KỲ 5 (Năm 3) — 6 môn, 18 TC =====
     { id: 27, namHoc: 'Năm 3', hocKy: 'Kỳ 5', maHP: 'TIN4663', tenHP: 'Trí tuệ nhân tạo', loaiHP: 'Bắt buộc', soTC: 3, trangThai: 'Chưa học', diemHe10: null, ghiChu: 'Môn chuyên ngành AI' },
@@ -165,7 +165,7 @@
     { id: 29, namHoc: 'Năm 3', hocKy: 'Kỳ 5', maHP: 'TIN6014', tenHP: 'Nhập môn an ninh mạng', loaiHP: 'Bắt buộc', soTC: 4, trangThai: 'Chưa học', diemHe10: null, ghiChu: 'Cơ sở An toàn thông tin (4 TC)' },
     { id: 30, namHoc: 'Năm 3', hocKy: 'Kỳ 5', maHP: 'TIN4023', tenHP: 'Phân tích kiến trúc và thiết kế mạng', loaiHP: 'Bắt buộc', soTC: 3, trangThai: 'Chưa học', diemHe10: null, ghiChu: 'Chuyên sâu mạng máy tính' },
     { id: 31, namHoc: 'Năm 3', hocKy: 'Kỳ 5', maHP: 'LLCTTT2', tenHP: 'Tư tưởng Hồ Chí Minh', loaiHP: 'Bắt buộc', soTC: 2, trangThai: 'Chưa học', diemHe10: null, ghiChu: 'Hoàn tất khối Lý luận chính trị' },
-    { id: 32, namHoc: 'Năm 3', hocKy: 'Kỳ 5', maHP: 'Tự chọn 2', tenHP: 'Môn tự chọn hướng (VD: TIN4623 Học máy / TIN4253 Mẫu thiết kế)', loaiHP: 'Tự chọn', soTC: 3, trangThai: 'Chưa học', diemHe10: null, ghiChu: 'Chọn theo định hướng ở mục AI & Quy chế', isElectiveSlot: true },
+    { id: 32, namHoc: 'Năm 3', hocKy: 'Kỳ 5', maHP: 'Tự chọn 2', tenHP: 'Môn tự chọn hướng (VD: TIN4623 Học máy / TIN4253 Mẫu thiết kế)', loaiHP: 'Tự chọn', soTC: 3, trangThai: 'Chưa học', diemHe10: null, ghiChu: 'Chọn theo định hướng ở mục Quy chế', isElectiveSlot: true },
 
     // ===== KỲ 6 (Năm 3) — 5 môn, 17 TC =====
     { id: 33, namHoc: 'Năm 3', hocKy: 'Kỳ 6', maHP: 'TIN4133', tenHP: 'Quản trị dự án phần mềm', loaiHP: 'Bắt buộc', soTC: 3, trangThai: 'Chưa học', diemHe10: null, ghiChu: 'Quy trình & quản lý dự án CNTT' },
@@ -4155,6 +4155,48 @@
         </article>
       `;
     }).join('');
+
+    filterHandbookContent();
+  }
+
+  function filterHandbookContent() {
+    const inputEl = document.getElementById('handbookSearchInput');
+    const clearBtn = document.getElementById('clearHandbookSearchBtn');
+    const metaEl = document.getElementById('handbookSearchMeta');
+    const emptyEl = document.getElementById('handbookEmptyState');
+    if (!inputEl) return;
+
+    const raw = inputEl.value.trim();
+    const q = normalizeVietnamese(raw);
+    if (clearBtn) clearBtn.classList.toggle('hidden', !raw);
+
+    const filterItems = (selector, blockId) => {
+      const nodes = Array.from(document.querySelectorAll(selector));
+      let visible = 0;
+      nodes.forEach((node) => {
+        const match = !q || normalizeVietnamese(node.textContent || '').includes(q);
+        node.classList.toggle('hidden', !match);
+        if (match) visible += 1;
+      });
+      const block = document.getElementById(blockId);
+      if (block) block.classList.toggle('hidden', Boolean(q) && visible === 0);
+      return visible;
+    };
+
+    const visTracks = filterItems('#careerTracksGrid .track-card', 'handbookBlockTracks');
+    const visPrinciples = filterItems('#goldenPrinciplesGrid .principle-card', 'handbookBlockPrinciples');
+    const visRegs = filterItems('#regulationsCardsGrid .reg-item', 'handbookBlockRegs');
+    const totalVis = visTracks + visPrinciples + visRegs;
+
+    if (emptyEl) {
+      emptyEl.classList.toggle('hidden', !(totalVis === 0 && q));
+    }
+
+    if (metaEl) {
+      metaEl.textContent = q
+        ? `Tìm thấy ${totalVis} mục phù hợp (${visTracks} định hướng · ${visPrinciples} nguyên tắc · ${visRegs} quy chế)`
+        : 'Đang hiển thị toàn bộ 3 định hướng, 3 nguyên tắc vàng & 6 mục quy chế';
+    }
   }
 
   function applyCareerTrack(trackId) {
@@ -5199,15 +5241,17 @@ ${activeReminders}`;
      ======================================================================== */
 
   function switchSection(sectionId) {
-    currentSection = sectionId;
-    document.querySelectorAll('.app-section').forEach((sec) => sec.classList.toggle('active', sec.id === `section-${sectionId}`));
-    document.querySelectorAll('.nav-link, .mobile-nav-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.section === sectionId));
+    const resolvedId = sectionId === 'ai-handbook' ? 'ai' : sectionId;
+    currentSection = resolvedId;
+    document.querySelectorAll('.app-section').forEach((sec) => sec.classList.toggle('active', sec.id === `section-${resolvedId}`));
+    document.querySelectorAll('.nav-link, .mobile-nav-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.section === resolvedId));
 
-    if (sectionId === 'dashboard') renderDashboard();
-    else if (sectionId === 'roadmap') renderRoadmap();
-    else if (sectionId === 'gpa') renderGpaModule();
-    else if (sectionId === 'timetable') renderTimetable();
-    else if (sectionId === 'ai-handbook') { renderAiContextSidebar(); renderHandbook(); updateApiStatusUi(); }
+    if (resolvedId === 'dashboard') renderDashboard();
+    else if (resolvedId === 'roadmap') renderRoadmap();
+    else if (resolvedId === 'gpa') renderGpaModule();
+    else if (resolvedId === 'timetable') renderTimetable();
+    else if (resolvedId === 'ai') { renderAiContextSidebar(); updateApiStatusUi(); }
+    else if (resolvedId === 'handbook') { renderHandbook(); }
 
     refreshIcons();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -5345,11 +5389,21 @@ ${activeReminders}`;
         id: 'nav-ai',
         group: 'Chuyển tab nhanh',
         icon: 'sparkles',
-        title: 'Mở Trợ lý AI & Quy chế học vụ',
-        sub: 'Tư vấn Gemini AI, 3 định hướng nghề nghiệp & quy chế HUSC',
+        title: 'Mở Trợ lý AI Học vụ',
+        sub: 'Chatbot Gemini AI tư vấn lộ trình, CPA, điểm thấp & TKB',
         badge: 'Tab',
-        keywords: 'ai tro ly gemini chatbot quy che dinh huong',
-        action: () => switchSection('ai-handbook')
+        keywords: 'ai tro ly gemini chatbot hoi dap tu van',
+        action: () => switchSection('ai')
+      },
+      {
+        id: 'nav-handbook',
+        group: 'Chuyển tab nhanh',
+        icon: 'book-open',
+        title: 'Mở Quy chế & Cẩm nang HUSC',
+        sub: '3 định hướng nghề nghiệp, 3 nguyên tắc vàng & tra cứu quy chế tín chỉ',
+        badge: 'Tab',
+        keywords: 'quy che cam nang dinh huong nguyen tac vang tin chi',
+        action: () => switchSection('handbook')
       }
     ];
 
@@ -6909,6 +6963,20 @@ ${activeReminders}`;
       showToast('Đã xóa Gemini API Key khỏi trình duyệt.', 'warning');
     });
 
+    // Handbook Quick Search
+    const hbSearchInput = document.getElementById('handbookSearchInput');
+    const hbClearBtn = document.getElementById('clearHandbookSearchBtn');
+    if (hbSearchInput) {
+      hbSearchInput.addEventListener('input', filterHandbookContent);
+    }
+    if (hbClearBtn && hbSearchInput) {
+      hbClearBtn.addEventListener('click', () => {
+        hbSearchInput.value = '';
+        filterHandbookContent();
+        hbSearchInput.focus();
+      });
+    }
+
     // AI Chat
     const chatForm = document.getElementById('chatForm');
     const chatInput = document.getElementById('chatInput');
@@ -6917,7 +6985,7 @@ ${activeReminders}`;
     chatInput.addEventListener('input', () => { chatInput.style.height = 'auto'; chatInput.style.height = `${Math.min(chatInput.scrollHeight, 120)}px`; });
     document.querySelectorAll('.quick-prompt-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        if (currentSection !== 'ai-handbook') switchSection('ai-handbook');
+        if (currentSection !== 'ai') switchSection('ai');
         handleSendChatMessage(btn.dataset.prompt);
       });
     });

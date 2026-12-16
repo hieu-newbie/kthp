@@ -56,7 +56,7 @@
 ## Cấu trúc tệp
 
 ```text
-├── index.html   # Giao diện 5 phân hệ, Today Widget, Command Palette, Privacy & Share/QR Modals
+├── index.html   # Giao diện 6 phân hệ (gồm tab Trợ lý AI & tab Quy chế độc lập), Today Widget, Command Palette, Privacy & Share/QR Modals
 ├── style.css    # Hệ thống thiết kế HUSC, Dark/Light Mode, Privacy Blur & Responsive
 ├── script.js    # 44 học phần K50, Lọc môn cần cứu, Undo/Redo, Ctrl+K, LZ-String/QR, SheetJS & Gemini AI
 ├── .gitignore   # Loại trừ tệp nhạy cảm và tệp hệ thống
