@@ -93,8 +93,8 @@
     return { ancestors, descendants };
   }
 
-  const VALID_MODELS = ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
-  const DEFAULT_MODEL = 'gemini-4-hydrogen';
+  const VALID_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'];
+  const DEFAULT_MODEL = 'gemini-2.5-flash';
 
   // Danh sách 8 học kỳ chính + 3 Học kỳ Hè
   const SEMESTER_OVERVIEW = [
@@ -782,17 +782,31 @@
     else localStorage.removeItem(STORAGE_KEYS.API_KEY);
   }
 
+  function sanitizeStoredModel() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEYS.MODEL);
+      if (saved && !VALID_MODELS.includes(saved)) {
+        localStorage.setItem(STORAGE_KEYS.MODEL, DEFAULT_MODEL);
+      }
+    } catch { /* ignore */ }
+  }
+
   function getSelectedModel() {
     try {
       const saved = localStorage.getItem(STORAGE_KEYS.MODEL);
-      return VALID_MODELS.includes(saved) ? saved : DEFAULT_MODEL;
+      if (VALID_MODELS.includes(saved)) return saved;
+      if (saved !== null) localStorage.setItem(STORAGE_KEYS.MODEL, DEFAULT_MODEL);
+      return DEFAULT_MODEL;
     } catch {
       return DEFAULT_MODEL;
     }
   }
 
   function setSelectedModel(model) {
-    if (VALID_MODELS.includes(model)) localStorage.setItem(STORAGE_KEYS.MODEL, model);
+    const safeModel = VALID_MODELS.includes(model) ? model : DEFAULT_MODEL;
+    try {
+      localStorage.setItem(STORAGE_KEYS.MODEL, safeModel);
+    } catch { /* ignore */ }
   }
 
   // Runtime UI Variables
@@ -6608,6 +6622,7 @@ ${activeReminders}`;
   }
 
   function bootstrap() {
+    sanitizeStoredModel();
     initTheme();
     initPrivacyMode();
     bindEvents();
