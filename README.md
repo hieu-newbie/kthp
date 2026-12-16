@@ -12,10 +12,9 @@
    - 2 biểu đồ trực quan (**Chart.js**): phân bổ tín chỉ qua các học kỳ và đường biến động **GPA qua các học kỳ**.
    - Cảnh báo thông minh cho 4 môn tiên quyết cốt lõi (`TIN2015`, `TIN3084`, `TIN3183`, `TIN3044`) và ngưỡng cảnh báo học vụ (`CPA < 2.00`).
 
-2. **Lộ trình 4 năm, Lọc môn cần cứu, Hover chuỗi tiên quyết, Nhập điểm kiểu Excel & Học kỳ Hè**
+2. **Lộ trình 4 năm, Lọc môn cần cứu, Nhập điểm kiểu Excel & Học kỳ Hè**
    - Đầy đủ 44 học phần chuẩn từ **Kỳ 1 đến Kỳ 8** cùng 3 **Học kỳ Hè** (`Hè Năm 1`, `Hè Năm 2`, `Hè Năm 3`) giúp chuyển nhanh các học phần *Lý luận chính trị (`LLCT...`)*, *Toán (`TOA...`)* hoặc môn bất kỳ để học vượt/giảm tải.
    - **Gắn nhãn & Lọc nhanh "Môn cần cứu (D, D+, C)" (Low-Grade Rescue Filter):** Nút lọc 1 chạm kèm badge đếm số môn có điểm từ `4.0` đến `6.4`; tự động gắn nhãn `Cần cải thiện`, tính chính xác mức tăng CPA $\Delta\text{CPA} = \frac{(4.0 - \text{GPA}_4) \times \text{TC}}{\text{Tổng TC đã tính điểm}}$ nếu cải thiện lên `8.5 (A)`, kèm nút **"Thử cải thiện"** nạp thẳng vào công cụ giả lập What-if.
-   - **Highlight chuỗi môn tiên quyết khi Hover (Interactive Dependency Chain):** Rê chuột vào bất kỳ học phần nào trên lộ trình sẽ tự động làm nổi bật toàn bộ các môn **được mở khóa ở các kỳ sau** (*"Mở khóa từ [Mã HP]"*) lẫn **môn tiên quyết đứng trước** (*"Tiên quyết cho [Mã HP]"*) và làm mờ nhẹ (`opacity: 0.45`) các môn không liên quan.
    - **Sửa điểm nhanh kiểu Excel (Inline Keyboard Navigation):** Nhấn `Enter` hoặc mũi tên `↑` / `↓` ngay trong ô nhập điểm để tự lưu và chuyển tiêu điểm (focus + bôi đen) sang ô điểm môn kế tiếp/trước đó.
    - **Học lại / Học cải thiện:** Ghi nhận nhiều lần thi vào lịch sử điểm, tự động **lấy điểm cao nhất** tính CPA, hiển thị badge tiến trình (`5.0 → 8.5`) và cảnh báo vượt ngưỡng quy chế `5%`.
    - **Sơ đồ phụ thuộc môn học (Prerequisite Map) & CRUD học phần:** Xem cây tiên quyết trực quan có tô màu trạng thái, tự thêm/sửa/xóa học phần, chọn môn `Tự chọn 1`/`Tự chọn 2` và chuyển đổi phương án Kỳ 8 (**Khóa luận 10 TC** vs **3 Chuyên đề TN 10 TC**).
@@ -58,8 +57,8 @@
 
 ```text
 ├── index.html   # Giao diện 5 phân hệ, Today Widget, Command Palette, Privacy & Share/QR Modals
-├── style.css    # Hệ thống thiết kế HUSC, Dark/Light Mode, Privacy Blur, Hover Chain & Responsive
-├── script.js    # 44 học phần K50, Lọc môn cần cứu, Hover tiên quyết, Undo/Redo, Ctrl+K, LZ-String/QR, SheetJS & Gemini AI
+├── style.css    # Hệ thống thiết kế HUSC, Dark/Light Mode, Privacy Blur & Responsive
+├── script.js    # 44 học phần K50, Lọc môn cần cứu, Undo/Redo, Ctrl+K, LZ-String/QR, SheetJS & Gemini AI
 ├── .gitignore   # Loại trừ tệp nhạy cảm và tệp hệ thống
 └── README.md    # Tài liệu giới thiệu & hướng dẫn sử dụng
 ```

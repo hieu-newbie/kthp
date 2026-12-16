@@ -22,77 +22,6 @@
     PRIVACY: 'husc_cntt_k50_privacy_blur'
   };
 
-  // Bản đồ quan hệ tiên quyết đầy đủ cho hiệu ứng Hover Interactive Dependency Chain (44 học phần CNTT K50 HUSC)
-  const COURSE_UNLOCKS_MAP = {
-    TIN2015: ['TIN2022', 'TIN3173', 'TIN3084', 'TIN3073'],
-    TIN2022: ['TIN3084', 'TIN3073', 'TIN4223'],
-    TIN3084: ['TIN3093', 'TIN4663', 'TIN4103', 'TIN4124', 'TIN4183'],
-    TIN3073: ['TIN3093', 'TIN4124', 'TIN4133', 'TIN4183'],
-    TIN3173: ['TIN4124'],
-    TIN3183: ['TIN3044', 'TIN3093'],
-    TIN3044: ['TIN3093', 'TIN4103', 'TIN4124'],
-    TIN3093: ['TIN4124', 'TIN4133', 'TIN4183'],
-    TIN4124: ['TIN4014', 'TIN4019'],
-    TIN4133: ['TIN4014', 'TIN4019'],
-    TIN4183: ['TIN4019'],
-    TOA1023: ['TOA2023', 'TIN4663', 'TIN4103', 'TIN4643'],
-    TOA1053: ['TOA2023', 'TIN4663'],
-    TIN3023: ['TIN3084', 'TOA2023', 'TIN4663', 'TIN4103'],
-    TOA2023: ['TIN4663', 'TIN4103'],
-    TIN4663: ['TIN4643', 'TIN4134'],
-    TIN4103: ['TIN4134'],
-    TIN4643: ['TIN4134'],
-    TIN4134: ['TIN4014', 'TIN4019'],
-    TIN2053: ['TIN4223', 'TIN4114'],
-    TIN3123: ['TIN4223', 'TIN6014', 'TIN4023', 'TIN4114'],
-    TIN4223: ['TIN6014', 'TIN4144', 'TIN4763'],
-    TIN6014: ['TIN4144', 'TIN4823', 'TIN4763'],
-    TIN4023: ['TIN4563', 'TIN4823'],
-    TIN4114: ['TIN4014', 'TIN4019'],
-    TIN4144: ['TIN4019'],
-    TIN4563: ['TIN4019'],
-    TIN4823: ['TIN4019'],
-    TIN4763: ['TIN4019'],
-    TIN3142: ['TIN4019']
-  };
-
-  const COURSE_REQUIRES_MAP = {};
-  Object.entries(COURSE_UNLOCKS_MAP).forEach(([prereq, unlockedList]) => {
-    unlockedList.forEach((child) => {
-      if (!COURSE_REQUIRES_MAP[child]) COURSE_REQUIRES_MAP[child] = [];
-      if (!COURSE_REQUIRES_MAP[child].includes(prereq)) COURSE_REQUIRES_MAP[child].push(prereq);
-    });
-  });
-
-  function getDependencyRelations(rawCode) {
-    const start = (rawCode || '').trim().toUpperCase();
-    const ancestors = new Set();
-    const descendants = new Set();
-    if (!start) return { ancestors, descendants };
-
-    const qDown = [...(COURSE_UNLOCKS_MAP[start] || [])];
-    while (qDown.length > 0) {
-      const curr = qDown.shift();
-      if (curr === start || descendants.has(curr)) continue;
-      descendants.add(curr);
-      (COURSE_UNLOCKS_MAP[curr] || []).forEach((nxt) => {
-        if (!descendants.has(nxt)) qDown.push(nxt);
-      });
-    }
-
-    const qUp = [...(COURSE_REQUIRES_MAP[start] || [])];
-    while (qUp.length > 0) {
-      const curr = qUp.shift();
-      if (curr === start || ancestors.has(curr)) continue;
-      ancestors.add(curr);
-      (COURSE_REQUIRES_MAP[curr] || []).forEach((prev) => {
-        if (!ancestors.has(prev)) qUp.push(prev);
-      });
-    }
-
-    return { ancestors, descendants };
-  }
-
   const VALID_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'];
   const DEFAULT_MODEL = 'gemini-2.5-flash';
 
@@ -1960,15 +1889,6 @@
     showToast(`Đã nạp ${course.maHP} vào bảng Giả lập What-if với mức cải thiện 8.5 (A)!`, 'success');
   }
 
-  function clearCourseHoverHighlight(tbody) {
-    if (!tbody) return;
-    tbody.classList.remove('dep-hover-active');
-    tbody.querySelectorAll('tr').forEach((row) => {
-      row.classList.remove('dep-source', 'dep-unlocks', 'dep-prereq', 'dep-dimmed');
-    });
-    tbody.querySelectorAll('.dep-inline-badge').forEach((el) => el.remove());
-  }
-
   function renderCourseTable(courses) {
     const tbody = document.getElementById('courseTableBody');
     const emptyEl = document.getElementById('emptyCoursesState');
@@ -2022,7 +1942,6 @@
         const isFailed = c.gradeInfo && !c.gradeInfo.passed;
         const isRescue = isRescueCourse(c);
         const deltaCpa = isRescue ? computeRescueDeltaCpa(c, allStats) : 0;
-        const depCode = c.isCapstoneSlot && c.id === 44 ? 'TIN4019' : c.maHP;
 
         const rowClasses = [
           isFailed ? 'row-failed' : '',
@@ -2089,7 +2008,7 @@
           : '';
 
         return `
-          <tr class="${rowClasses}" data-course-id="${c.id}" data-dep-code="${escapeHtml(depCode)}" data-display-code="${escapeHtml(c.maHP)}">
+          <tr class="${rowClasses}" data-course-id="${c.id}">
             <td class="col-stt">${idx + 1}</td>
             <td class="col-term">
               <div class="term-badge">
@@ -2161,63 +2080,6 @@
         `;
       })
       .join('');
-
-    // Interactive Dependency Chain Hover (mouseenter / mouseleave)
-    const allRows = Array.from(tbody.querySelectorAll('tr[data-dep-code]'));
-    allRows.forEach((tr) => {
-      tr.addEventListener('mouseenter', () => {
-        const depCode = (tr.dataset.depCode || '').toUpperCase();
-        const displayCode = tr.dataset.displayCode || depCode;
-        const { ancestors, descendants } = getDependencyRelations(depCode);
-        if (ancestors.size === 0 && descendants.size === 0) return;
-
-        // Kiểm tra xem có ít nhất 1 môn liên quan đang hiển thị trong bảng không
-        const hasVisibleRel = allRows.some((other) => {
-          if (other === tr) return false;
-          const oc = (other.dataset.depCode || '').toUpperCase();
-          return ancestors.has(oc) || descendants.has(oc);
-        });
-        if (!hasVisibleRel) return;
-
-        clearCourseHoverHighlight(tbody);
-        tbody.classList.add('dep-hover-active');
-
-        allRows.forEach((row) => {
-          const rc = (row.dataset.depCode || '').toUpperCase();
-          const nameBox = row.querySelector('.course-name-main');
-          if (row === tr) {
-            row.classList.add('dep-source');
-            if (nameBox) {
-              const b = document.createElement('span');
-              b.className = 'dep-inline-badge source';
-              b.textContent = 'Đang xem chuỗi';
-              nameBox.appendChild(b);
-            }
-          } else if (descendants.has(rc)) {
-            row.classList.add('dep-unlocks');
-            if (nameBox) {
-              const b = document.createElement('span');
-              b.className = 'dep-inline-badge unlocks';
-              b.textContent = `Mở khóa từ ${displayCode}`;
-              nameBox.appendChild(b);
-            }
-          } else if (ancestors.has(rc)) {
-            row.classList.add('dep-prereq');
-            if (nameBox) {
-              const b = document.createElement('span');
-              b.className = 'dep-inline-badge prereq';
-              b.textContent = `Tiên quyết cho ${displayCode}`;
-              nameBox.appendChild(b);
-            }
-          } else {
-            row.classList.add('dep-dimmed');
-          }
-        });
-      });
-
-      tr.addEventListener('mouseleave', () => clearCourseHoverHighlight(tbody));
-    });
-    tbody.onmouseleave = () => clearCourseHoverHighlight(tbody);
 
     // Events on Roadmap rows
     tbody.querySelectorAll('.js-try-improve').forEach((btn) => {

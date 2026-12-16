@@ -5136,7 +5136,7 @@ code {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* ======================== RESCUE FILTER, HOVER PREREQ CHAIN, PRIVACY BLUR, SHARE LINK/QR ======================== */
+/* ======================== RESCUE FILTER, PRIVACY BLUR, SHARE LINK/QR ======================== */
 
 /* Privacy Mode Toggle Button */
 .btn-privacy.active {
@@ -5293,83 +5293,6 @@ body.privacy-mode .retake-attempt-list {
   color: var(--warning-text);
   font-size: 0.69rem;
   font-weight: 700;
-}
-
-/* Interactive Dependency Chain Hover Highlight on Roadmap Table */
-#courseTableBody tr {
-  transition: opacity 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
-}
-
-#courseTableBody.dep-hover-active tr.dep-dimmed {
-  opacity: 0.45;
-}
-
-#courseTableBody tr.dep-source {
-  background: rgba(37, 99, 235, 0.1) !important;
-  box-shadow: inset 4px 0 0 #2563EB, inset 0 0 0 1px rgba(37, 99, 235, 0.35);
-}
-
-#courseTableBody tr.dep-unlocks {
-  background: rgba(255, 247, 237, 0.96) !important;
-  box-shadow: inset 4px 0 0 #F97316, inset 0 0 0 1px rgba(249, 115, 22, 0.45);
-}
-
-[data-theme="dark"] #courseTableBody tr.dep-unlocks {
-  background: rgba(249, 115, 22, 0.16) !important;
-  box-shadow: inset 4px 0 0 #FB923C, inset 0 0 0 1px rgba(251, 146, 60, 0.45);
-}
-
-#courseTableBody tr.dep-prereq {
-  background: rgba(245, 243, 255, 0.96) !important;
-  box-shadow: inset 4px 0 0 #7C3AED, inset 0 0 0 1px rgba(124, 58, 237, 0.42);
-}
-
-[data-theme="dark"] #courseTableBody tr.dep-prereq {
-  background: rgba(139, 92, 246, 0.18) !important;
-  box-shadow: inset 4px 0 0 #A78BFA, inset 0 0 0 1px rgba(167, 139, 250, 0.45);
-}
-
-.dep-inline-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: 6px;
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-  font-size: 0.68rem;
-  font-weight: 800;
-  white-space: nowrap;
-  vertical-align: middle;
-  animation: fadeInFast 0.14s ease-out;
-}
-
-.dep-inline-badge.unlocks {
-  background: #FFEDD5;
-  color: #C2410C;
-  border: 1px solid #FDBA74;
-}
-
-[data-theme="dark"] .dep-inline-badge.unlocks {
-  background: rgba(249, 115, 22, 0.25);
-  color: #FDBA74;
-  border-color: rgba(251, 146, 60, 0.5);
-}
-
-.dep-inline-badge.prereq {
-  background: var(--violet-bg);
-  color: var(--violet-text);
-  border: 1px solid var(--violet-border);
-}
-
-.dep-inline-badge.source {
-  background: var(--info-bg);
-  color: var(--info-text);
-  border: 1px solid var(--info-border);
-}
-
-@keyframes fadeInFast {
-  from { opacity: 0; transform: translateY(-2px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* Shared Data Safe Preview Banner */
