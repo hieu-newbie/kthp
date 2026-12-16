@@ -4134,7 +4134,7 @@
     if (metaEl) {
       metaEl.textContent = q
         ? `Tìm thấy ${totalVis} mục phù hợp (${visTracks} định hướng · ${visPrinciples} nguyên tắc · ${visRegs} quy chế)`
-        : 'Đang hiển thị toàn bộ 3 định hướng, 3 nguyên tắc vàng & 6 mục quy chế';
+        : 'Đang hiển thị toàn bộ 3 định hướng, 3 nguyên tắc vàng & 8 mục quy chế';
     }
   }
 
@@ -4245,7 +4245,16 @@ Hãy xưng hô thân thiện (gọi tên sinh viên nếu có) và tư vấn bá
 - TKB (${ttStats.totalSessions} buổi, ${ttStats.totalPeriods} tiết, ${ttStats.conflicts.length} trùng):
 ${timetableLines}
 - Deadline / Lịch thi sắp tới:
-${activeReminders}`;
+${activeReminders}
+- Tóm tắt Quy chế học vụ tín chỉ HUSC (K50) chuẩn hóa (TT 56/2026/TT-BGDĐT, QĐ 673/QĐ-ĐHKH, QĐ 331/QĐ-ĐHKH CTĐT 2024, Sổ tay HK2 2026–2027):
+  1) Tốt nghiệp CTĐT 2024: 122 TC (30 ĐC, 26 CSN, 29 Ngành, 21 Chuyên ngành, 6 Thực tập TIN3142/TIN4014, 10 TN; không tính GDTC & GDQP-AN), CPA ≥ 2.00, CĐR Ngoại ngữ & chứng chỉ bắt buộc.
+  2) Khối lượng & Học bổng HK2 2026–2027: ĐK 2/3–3/2 khối lượng TB; xét học bổng cần ≥ 14 TC/HK (HK1–5) và ≥ 15 TC/HK (HK6–7) (QĐ 673 cũ ghi 15 TC).
+  3) Xếp hạng bằng & hạ bậc: Xuất sắc 3.60–4.00, Giỏi 3.20–3.59, Khá 2.50–3.19, TB 2.00–2.49; hạ 1 bậc nếu học lại > 10% tổng TC (~12 TC theo TT 56/2026; QĐ 673 cũ > 5%), kỷ luật ≥ cảnh cáo hoặc vi phạm liêm chính học thuật.
+  4) Cảnh báo học vụ: trượt > 50% TC/HK, nợ > 24 TC, ĐTB HK < 0.80 (HK đầu) / < 1.00 (HK sau), hoặc CPA < 1.20/1.40/1.60/1.80 (năm 1→4); buộc thôi học sau 3 lần liên tiếp (QĐ 1277 ghi 2 lần).
+  5) Thang điểm 5 bậc (A 8.5–10/4.0, B 7.0–8.49/3.0, C 5.5–6.99/2.0, D 4.0–5.49/1.0, F < 4.0/0.0; không có B+/C+/D+); điểm F bắt buộc học lại, cải thiện (D, C) lấy điểm cao nhất.
+  6) Chuyên ngành HK6 (21 TC: CNPM, KHMT, Mạng MT) + Thực tập 6 TC + Kỳ 8 Khóa luận TIN4019 (10 TC) hoặc 3 môn thay thế TIN4054+TIN4713+TIN4723 (10 TC).
+  7) Thi cử/UMS: Phúc khảo trong 15 ngày (không áp dụng thi máy/vấn đáp/đồ án), nghỉ ốm nộp đơn+giấy y tế trong 1 tuần, nộp 1 trong 16 mẫu đơn phải kiểm tra UMS sau 03 ngày.
+  8) Liêm chính học thuật (TT 56/2026): sử dụng trái phép AI gian lận là vi phạm nghiêm trọng, bị kỷ luật và hạ bậc bằng tốt nghiệp.`;
   }
 
   async function fetchGeminiSingleModel(model, apiKey, payload) {
@@ -4369,6 +4378,26 @@ ${activeReminders}`;
 
     if (norm.includes('he') || norm.includes('3.5') || norm.includes('hoc vuot')) {
       return `### Chiến lược Học kỳ Hè để ra trường sớm 3.5 năm\n- Hệ thống đã hỗ trợ sẵn 3 tab **☀ Hè Năm 1**, **☀ Hè Năm 2**, **☀ Hè Năm 3** trong mục **Lộ trình & Điểm**!\n- Bấm nút **☀ Học hè** ngay trên dòng các môn \`LLCT...\` hoặc \`TOA...\` để chuyển nhanh sang Kỳ Hè nhằm giảm tải năm 3–4 còn 12–14 TC/kỳ.`;
+    }
+
+    if (
+      norm.includes('tt 56') ||
+      norm.includes('liem chinh') ||
+      norm.includes('phuc khao') ||
+      norm.includes('hoc bong') ||
+      norm.includes('ums') ||
+      norm.includes('canh bao') ||
+      norm.includes('buoc thoi hoc') ||
+      norm.includes('thang diem') ||
+      norm.includes('quy che')
+    ) {
+      return `### Tra cứu nhanh Quy chế học vụ HUSC (TT 56/2026 & CTĐT 2024)
+- **Tốt nghiệp (QĐ 331/2024):** Đủ **122 TC** (30 ĐC · 26 CSN · 29 Ngành · 21 Chuyên ngành · 6 Thực tập · 10 TN, không tính GDTC & GDQP-AN), **CPA ≥ 2.00**, CĐR Ngoại ngữ & chứng chỉ bắt buộc.
+- **Học bổng (HK2 2026–2027):** Tối thiểu **14 TC/HK** (HK 1–5) và **15 TC/HK** (HK 6–7).
+- **Hạ bậc bằng & Thang điểm 5 bậc:** Áp dụng **A/B/C/D/F** (không có B+/C+/D+); học lại **> 10% tổng TC** (~12 TC theo TT 56/2026; QĐ 673 cũ > 5%) hoặc vi phạm **liêm chính học thuật / dùng AI gian lận** sẽ bị hạ 1 bậc bằng Giỏi/Xuất sắc.
+- **Cảnh báo học vụ:** Trượt > 50% TC/HK, nợ > 24 TC, ĐTB HK < 0.80 (HK1) / < 1.00 (HK sau), CPA < 1.20→1.80 (năm 1→4); buộc thôi học sau **3 lần liên tiếp** (TT 56/2026).
+- **Phúc khảo & UMS:** Phúc khảo trong **15 ngày** (trừ thi máy/vấn đáp/đồ án), nghỉ ốm nộp đơn trong **1 tuần**, kiểm tra kết quả **16 mẫu đơn** trên UMS sau **03 ngày**.
+Xem đầy đủ 8 thẻ kèm nguồn trích dẫn tại tab **Quy chế**!`;
     }
 
     if (norm.includes('tu chon') || /\bai\b/.test(norm) || norm.includes('web') || norm.includes('attt')) {
