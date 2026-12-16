@@ -449,15 +449,30 @@ code {
 }
 
 .brand-logo {
-  width: 34px;
-  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  border-radius: 9px;
+  transition: background-color var(--transition), padding var(--transition), box-shadow var(--transition);
 }
 
-.brand-logo svg {
-  width: 100%;
-  height: 100%;
+.brand-logo-img {
+  height: 40px;
+  width: auto;
+  object-fit: contain;
   display: block;
+}
+
+[data-theme="dark"] .brand-logo {
+  background: rgba(255, 255, 255, 0.94);
+  padding: 3px 5px;
+  border-radius: 9px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+[data-theme="dark"] .brand-logo-img {
+  height: 34px;
 }
 
 .brand-text {
@@ -796,6 +811,21 @@ code {
   border-radius: 50%;
   background: radial-gradient(circle, rgba(147, 197, 253, 0.24) 0%, transparent 70%);
   pointer-events: none;
+}
+
+.hero-watermark-logo {
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 175px;
+  width: auto;
+  object-fit: contain;
+  opacity: 0.08;
+  pointer-events: none;
+  user-select: none;
+  filter: brightness(0) invert(1);
+  z-index: 0;
 }
 
 .hero-content {
@@ -4481,6 +4511,38 @@ code {
   flex-wrap: wrap;
 }
 
+.footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer-logo-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 7px;
+  transition: background-color var(--transition), padding var(--transition);
+}
+
+.footer-logo-img {
+  height: 28px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+}
+
+[data-theme="dark"] .footer-logo-wrap {
+  background: rgba(255, 255, 255, 0.94);
+  padding: 2px 4px;
+  border-radius: 7px;
+}
+
+[data-theme="dark"] .footer-logo-img {
+  height: 24px;
+}
+
 .footer-note { color: var(--text-muted); font-size: 0.77rem; }
 
 .toast-container {
@@ -5663,8 +5725,22 @@ body.privacy-mode .retake-attempt-list {
     gap: 5px;
   }
   .brand-logo {
-    width: 28px;
+    width: auto;
+    height: auto;
+  }
+  .brand-logo-img {
+    height: 32px;
+  }
+  [data-theme="dark"] .brand-logo {
+    padding: 2px 3px;
+    border-radius: 7px;
+  }
+  [data-theme="dark"] .brand-logo-img {
     height: 28px;
+  }
+  .hero-watermark-logo {
+    height: 128px;
+    right: 10px;
   }
   .brand-title {
     font-size: 0.79rem;

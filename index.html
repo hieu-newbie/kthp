@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Hệ thống web tích hợp AI hỗ trợ tra cứu quy chế học vụ, lập kế hoạch học tập 4 năm, tính GPA/CPA và quản lý Thời khóa biểu dành cho sinh viên CNTT K50 (2026–2030) - Trường ĐH Khoa học, ĐH Huế (HUSC)." />
   <title>HUSC IT K50 — Lộ trình 4 năm, GPA/CPA, TKB &amp; Trợ lý AI</title>
+  <link rel="icon" type="image/png" href="assets/logo-husc.png" />
+  <link rel="apple-touch-icon" href="assets/logo-husc.png" />
 
   <!-- Google Fonts: Plus Jakarta Sans & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,27 +21,15 @@
   <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=20261216-2" />
+  <link rel="stylesheet" href="style.css?v=20261216-3" />
 </head>
 <body>
   <!-- ======================== HEADER ======================== -->
   <header class="site-header" id="siteHeader">
     <div class="container header-inner">
       <a href="#dashboard" class="brand" aria-label="Trang chủ HUSC IT K50">
-        <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="40" height="40" rx="10" fill="url(#huscGrad)" />
-            <path d="M20 9L32 15L20 21L8 15L20 9Z" stroke="#FFFFFF" stroke-width="2.1" stroke-linejoin="round" />
-            <path d="M12.5 17.5V24.5C12.5 26.8 15.9 29 20 29C24.1 29 27.5 26.8 27.5 24.5V17.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M32 15V23.5" stroke="#93C5FD" stroke-width="2.1" stroke-linecap="round" />
-            <circle cx="32" cy="25" r="1.8" fill="#93C5FD" />
-            <defs>
-              <linearGradient id="huscGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#1E3A8A" />
-                <stop offset="1" stop-color="#2563EB" />
-              </linearGradient>
-            </defs>
-          </svg>
+        <div class="brand-logo">
+          <img src="assets/logo-husc.png" alt="Logo Trường Đại học Khoa học Huế" class="brand-logo-img" />
         </div>
         <div class="brand-text">
           <span class="brand-title">HUSC IT K50</span>
@@ -262,6 +252,7 @@
     <!-- ==================== MODULE 1: DASHBOARD ==================== -->
     <section id="section-dashboard" class="app-section active" aria-labelledby="dashboardHeading">
       <div class="hero-banner">
+        <img src="assets/logo-husc.png" alt="" aria-hidden="true" class="hero-watermark-logo" />
         <div class="hero-content">
           <div class="hero-top-row">
             <div class="hero-badge">
@@ -1262,9 +1253,14 @@
   <!-- ======================== FOOTER ======================== -->
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p>
-        <strong>HUSC IT K50 Study Planner</strong> &middot; Ngành Công nghệ thông tin (2026–2030), Trường Đại học Khoa học – Đại học Huế.
-      </p>
+      <div class="footer-brand">
+        <span class="footer-logo-wrap">
+          <img src="assets/logo-husc.png" alt="Logo Trường Đại học Khoa học Huế" class="footer-logo-img" />
+        </span>
+        <p>
+          <strong>HUSC IT K50 Study Planner</strong> &middot; Ngành Công nghệ thông tin (2026–2030), Trường Đại học Khoa học – Đại học Huế.
+        </p>
+      </div>
       <p class="footer-note">
         Dữ liệu lộ trình, điểm số &amp; TKB lưu cục bộ trên trình duyệt (<code>localStorage</code>) &middot; Không thu thập khóa API cá nhân.
       </p>
@@ -1880,6 +1876,6 @@
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Main Application Script -->
-  <script src="script.js?v=20261216-2" defer></script>
+  <script src="script.js?v=20261216-3" defer></script>
 </body>
 </html>
