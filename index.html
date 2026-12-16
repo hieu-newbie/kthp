@@ -21,7 +21,7 @@
   <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=20261216-8" />
+  <link rel="stylesheet" href="style.css?v=20261216-9" />
 </head>
 <body>
   <!-- ======================== HEADER ======================== -->
@@ -426,12 +426,12 @@
                 <span class="cs-sub-label">Khối kiến thức Bắt buộc</span>
                 <span class="cs-sub-badge pending" id="subMandatoryBadge">Chưa đạt</span>
               </div>
-              <div class="cs-sub-val" id="subMandatoryVal">0 / 123 TC</div>
+              <div class="cs-sub-val" id="subMandatoryVal">0 / 111 TC</div>
               <div class="cs-sub-bar"><div class="cs-sub-fill" id="subMandatoryBar" style="width: 0%;"></div></div>
-              <div class="cs-sub-meta" id="subMandatoryMeta">0 / 41 môn Bắt buộc đã qua</div>
+              <div class="cs-sub-meta" id="subMandatoryMeta">0 / 41 môn đã qua &middot; Lộ trình gợi ý 123 TC — dư 12 TC dự phòng</div>
               <div class="cs-threshold-row">
                 <label for="minMandatoryInput">Ngưỡng tối thiểu:</label>
-                <input type="number" id="minMandatoryInput" class="cs-threshold-input" min="0" max="200" step="1" placeholder="123" title="Để trống để tự tính theo tổng TC Bắt buộc trong lộ trình" />
+                <input type="number" id="minMandatoryInput" class="cs-threshold-input" min="0" max="200" step="1" placeholder="111" title="Để trống để tự tính = Tổng mục tiêu − Tự chọn tối thiểu (111 TC)" />
                 <span>TC</span>
               </div>
             </div>
@@ -510,8 +510,8 @@
         </div>
       </div>
 
-      <!-- Smart Academic Warning Banner (CPA < 2.0) -->
-      <div class="alert-box danger hidden" id="cpaWarningBox" role="alert">
+      <!-- Smart Academic Warning Banner (CPA < 2.0 — hidden by default when gradedCredits === 0) -->
+      <div class="alert-box danger hidden" id="cpaWarningBox" role="alert" hidden style="display: none;">
         <div class="alert-header" style="margin-bottom: 0;">
           <div class="alert-title-wrap">
             <span class="alert-icon"><i data-lucide="shield-alert"></i></span>
@@ -1985,6 +1985,6 @@
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Main Application Script -->
-  <script src="script.js?v=20261216-8" defer></script>
+  <script src="script.js?v=20261216-9" defer></script>
 </body>
 </html>

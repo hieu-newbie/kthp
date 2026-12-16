@@ -189,7 +189,8 @@ code {
   border: 1px solid var(--border-color);
 }
 
-.hidden {
+.hidden,
+#cpaWarningBox.hidden {
   display: none !important;
 }
 

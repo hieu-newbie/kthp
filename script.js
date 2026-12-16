@@ -1168,10 +1168,13 @@
     const prereqCourses = CORE_PREREQUISITES.map((code) => courses.find((c) => c.maHP === code)).filter(Boolean);
     const unpassedPrereqs = prereqCourses.filter((c) => c.trangThai !== 'Đã qua');
 
-    // Kiểm tra cơ cấu tín chỉ Bắt buộc & Tự chọn / Tốt nghiệp
+    // Kiểm tra cơ cấu tín chỉ Bắt buộc & Tự chọn / Tốt nghiệp (chuẩn hóa 111 + 16 = 127 TC)
     const cl = appState.gradChecklist || {};
-    const mandatoryTarget = cl.minMandatoryCredits !== null && cl.minMandatoryCredits !== undefined ? cl.minMandatoryCredits : mandatoryTotalCredits;
-    const electiveTarget = cl.minElectiveCredits !== null && cl.minElectiveCredits !== undefined ? cl.minElectiveCredits : electiveTotalCredits;
+    const defaultElectiveTarget = electiveTotalCredits > 0 ? Math.min(gradTarget, electiveTotalCredits) : 16;
+    const electiveTarget = cl.minElectiveCredits !== null && cl.minElectiveCredits !== undefined ? cl.minElectiveCredits : defaultElectiveTarget;
+    const defaultMandatoryTarget = Math.max(0, gradTarget - electiveTarget);
+    const mandatoryTarget = cl.minMandatoryCredits !== null && cl.minMandatoryCredits !== undefined ? cl.minMandatoryCredits : defaultMandatoryTarget;
+    const mandatoryReserve = Math.max(0, mandatoryTotalCredits - mandatoryTarget);
     const mandatoryMissing = Math.max(0, mandatoryTarget - mandatoryPassedCredits);
     const electiveMissing = Math.max(0, electiveTarget - electivePassedCredits);
     const mandatoryRemainingCount = Math.max(0, mandatoryTotalCount - mandatoryPassedCount);
@@ -1205,7 +1208,9 @@
       mandatoryTotalCount,
       mandatoryPassedCount,
       mandatoryRemainingCount,
+      defaultMandatoryTarget,
       mandatoryTarget,
+      mandatoryReserve,
       mandatoryMissing,
       mandatoryOk,
       electiveTotalCredits,
@@ -1213,6 +1218,7 @@
       electiveTotalCount,
       electivePassedCount,
       electiveRemainingCount,
+      defaultElectiveTarget,
       electiveTarget,
       electiveMissing,
       electiveOk,
@@ -1511,16 +1517,20 @@
     // Graduation Checklist (5 tiêu chí)
     renderGradChecklist(stats);
 
-    // Cảnh báo CPA < 2.0 (chỉ kích hoạt khi gradedCredits > 0)
+    // Cảnh báo CPA < 2.0 (bắt buộc gradedCredits > 0 — ẩn hoàn toàn khi chưa có điểm)
     const cpaWarnBox = document.getElementById('cpaWarningBox');
     const isCpaWarning = stats.gradedCredits > 0 && stats.cpa4 !== null && stats.cpa4 < 2.0;
-    cpaWarnBox.classList.toggle('hidden', !isCpaWarning);
-    if (isCpaWarning) {
-      document.getElementById('cpaWarningTitle').textContent = `Cảnh báo học vụ: CPA tích lũy đang ở mức ${stats.cpa4.toFixed(2)} / 4.0 (< 2.00)`;
-      const lowCodes = stats.lowGradeCourses.map((c) => `${c.maHP} (${c.gradeInfo.letter})`).join(', ');
-      document.getElementById('cpaWarningDesc').textContent = lowCodes
-        ? `CPA dưới 2.00 có nguy cơ bị giới hạn tín chỉ đăng ký (tối đa 14 TC/kỳ). Ưu tiên học lại/cải thiện: ${lowCodes}.`
-        : 'CPA dưới 2.00 chưa đủ điều kiện xét tốt nghiệp. Hãy mở Công cụ GPA/CPA để lập kế hoạch kéo điểm.';
+    if (cpaWarnBox) {
+      cpaWarnBox.classList.toggle('hidden', !isCpaWarning);
+      cpaWarnBox.hidden = !isCpaWarning;
+      cpaWarnBox.style.display = isCpaWarning ? '' : 'none';
+      if (isCpaWarning) {
+        document.getElementById('cpaWarningTitle').textContent = `Cảnh báo học vụ: CPA tích lũy đang ở mức ${stats.cpa4.toFixed(2)} / 4.0 (< 2.00)`;
+        const lowCodes = stats.lowGradeCourses.map((c) => `${c.maHP} (${c.gradeInfo.letter})`).join(', ');
+        document.getElementById('cpaWarningDesc').textContent = lowCodes
+          ? `CPA dưới 2.00 có nguy cơ bị giới hạn tín chỉ đăng ký (tối đa 14 TC/kỳ). Ưu tiên học lại/cải thiện: ${lowCodes}.`
+          : 'CPA dưới 2.00 chưa đủ điều kiện xét tốt nghiệp. Hãy mở Công cụ GPA/CPA để lập kế hoạch kéo điểm.';
+      }
     }
 
     renderPrereqAlert(stats);
@@ -1566,7 +1576,7 @@
       if (stats.electiveMissing > 0) missingDetails.push(`${stats.electiveMissing} TC Tự chọn & TN`);
       warnParts.push(`Đã đủ ${stats.gradTarget} TC tổng (${stats.passedCredits} TC) nhưng còn thiếu ${missingDetails.join(' / ')} — chưa đủ điều kiện xét tốt nghiệp!`);
     }
-    if (!stats.cpaOk && stats.hasGrades) {
+    if (!stats.cpaOk && stats.gradedCredits > 0 && stats.cpa4 !== null) {
       warnParts.push(`CPA tích lũy hiện là ${stats.cpa4.toFixed(2)} (< 2.00) — cần cải thiện lên từ 2.00 trở lên.`);
     }
     if (warnParts.length > 0) {
@@ -1614,14 +1624,15 @@
       subMandBadge.className = 'cs-sub-badge alert';
       subMandBadge.textContent = `Nợ ${stats.unpassedPrereqs.length} tiên quyết`;
     }
-    document.getElementById('subMandatoryMeta').textContent =
-      stats.mandatoryRemainingCount > 0
-        ? `${stats.mandatoryPassedCount} / ${stats.mandatoryTotalCount} môn Bắt buộc đã qua (còn ${stats.mandatoryRemainingCount} môn chưa qua)`
-        : `Đã hoàn thành đủ ${stats.mandatoryTotalCount} / ${stats.mandatoryTotalCount} môn Bắt buộc`;
+    const mandReserveNote =
+      stats.mandatoryReserve > 0
+        ? ` · Lộ trình gợi ý ${stats.mandatoryTotalCredits} TC — dư ${stats.mandatoryReserve} TC dự phòng`
+        : '';
+    document.getElementById('subMandatoryMeta').textContent = `${stats.mandatoryPassedCount} / ${stats.mandatoryTotalCount} môn đã qua${mandReserveNote}`;
 
     const minMandInput = document.getElementById('minMandatoryInput');
     if (minMandInput) {
-      minMandInput.placeholder = String(stats.mandatoryTotalCredits);
+      minMandInput.placeholder = String(stats.defaultMandatoryTarget);
       if (document.activeElement !== minMandInput) {
         minMandInput.value = cl.minMandatoryCredits !== null && cl.minMandatoryCredits !== undefined ? String(cl.minMandatoryCredits) : '';
       }
@@ -1647,7 +1658,7 @@
 
     const minElecInput = document.getElementById('minElectiveInput');
     if (minElecInput) {
-      minElecInput.placeholder = String(stats.electiveTotalCredits);
+      minElecInput.placeholder = String(stats.defaultElectiveTarget);
       if (document.activeElement !== minElecInput) {
         minElecInput.value = cl.minElectiveCredits !== null && cl.minElectiveCredits !== undefined ? String(cl.minElectiveCredits) : '';
       }
@@ -6381,7 +6392,7 @@ ${activeReminders}`;
       renderAllViews();
       showToast(
         appState.gradChecklist.minMandatoryCredits === null
-          ? 'Ngưỡng TC Bắt buộc đã trở về tự động theo tổng lộ trình.'
+          ? 'Ngưỡng TC Bắt buộc đã trở về tự động (= Tổng mục tiêu − Tự chọn tối thiểu).'
           : `Đã đặt ngưỡng tối thiểu khối Bắt buộc: ${appState.gradChecklist.minMandatoryCredits} TC.`,
         'info'
       );
