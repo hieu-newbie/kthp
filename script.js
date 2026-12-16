@@ -1533,8 +1533,6 @@
       }
     }
 
-    renderPrereqAlert(stats);
-
     const chartTotalChip = document.getElementById('creditsChartTotalChip');
     if (chartTotalChip) chartTotalChip.textContent = `${stats.totalCredits} TC lộ trình`;
 
@@ -1692,65 +1690,6 @@
     drlBadge.className = `rank-pill ${drlRank.cls}`;
     document.getElementById('drlRankText').textContent =
       cl.drlScore !== null ? `ĐRL toàn khóa: ${cl.drlScore}/100 — Xếp loại ${drlRank.label}` : 'Nhập điểm rèn luyện TB (0–100) để tự xếp loại';
-  }
-
-  function renderPrereqAlert(stats) {
-    const box = document.getElementById('prerequisiteAlertBox');
-    const titleEl = document.getElementById('prereqAlertTitle');
-    const descEl = document.getElementById('prereqAlertDesc');
-    const iconEl = document.getElementById('prereqAlertIcon');
-    const chipsContainer = document.getElementById('prereqChipsContainer');
-
-    const unpassedCount = stats.unpassedPrereqs.length;
-    if (stats.prereqCourses.length === 0) {
-      box.classList.add('hidden');
-      return;
-    }
-    box.classList.remove('hidden');
-
-    if (unpassedCount === 0) {
-      box.classList.remove('warning');
-      box.classList.add('success');
-      iconEl.innerHTML = '<i data-lucide="shield-check"></i>';
-      titleEl.textContent = `Tuyệt vời! Bạn đã hoàn thành trọn vẹn ${stats.prereqCourses.length}/${stats.prereqCourses.length} môn tiên quyết cốt lõi`;
-      descEl.textContent = 'Bạn đã mở khóa an toàn chuỗi đồ án chuyên ngành Năm 3–4 (TIN2015, TIN3084, TIN3183, TIN3044).';
-    } else {
-      box.classList.remove('success');
-      box.classList.add('warning');
-      iconEl.innerHTML = '<i data-lucide="alert-triangle"></i>';
-      titleEl.textContent = `Cảnh báo thông minh: Còn ${unpassedCount}/${stats.prereqCourses.length} môn tiên quyết cốt lõi chưa qua`;
-      descEl.textContent = 'Nguyên tắc vàng #1: Không để nợ TIN2015 (5 TC), TIN3084 (4 TC), TIN3183 (3 TC), TIN3044 (4 TC) để tránh bị nghẽn đồ án Năm 3–4.';
-    }
-
-    chipsContainer.innerHTML = stats.prereqCourses
-      .map((c) => {
-        const cls = getStatusClass(c.trangThai);
-        const icon = getStatusIcon(c.trangThai);
-        const gradeExtra = c.gradeInfo ? ` · <span class="privacy-sensitive">${c.gradeInfo.letter}</span>` : '';
-        return `
-          <button type="button" class="prereq-chip" data-jump-course="${escapeHtml(c.maHP)}" data-jump-sem="${escapeHtml(c.hocKy)}" title="Nhấn để mở ${escapeHtml(c.maHP)} trên Lộ trình">
-            <div class="prereq-chip-info">
-              <div class="prereq-code">${escapeHtml(c.maHP)} (${c.soTC} TC &middot; ${escapeHtml(c.hocKy)})</div>
-              <div class="prereq-name">${escapeHtml(c.tenHP)}</div>
-            </div>
-            <span class="ctx-prereq-tag ${cls}">
-              <i data-lucide="${icon}" style="width:12px;height:12px;vertical-align:-2px;"></i> ${c.trangThai}${gradeExtra}
-            </span>
-          </button>
-        `;
-      })
-      .join('');
-
-    chipsContainer.querySelectorAll('.prereq-chip').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeSemesterTab = btn.dataset.jumpSem;
-        searchQuery = btn.dataset.jumpCourse;
-        typeFilter = 'all';
-        statusFilter = 'all';
-        syncFilterInputs();
-        switchSection('roadmap');
-      });
-    });
   }
 
   function getActiveChartSemesters(stats) {
@@ -6591,7 +6530,6 @@ ${activeReminders}`;
     document.getElementById('dashFillSampleGradesBtn').addEventListener('click', fillSampleKy1Grades);
     document.getElementById('fillSampleGradesBtn').addEventListener('click', fillSampleKy1Grades);
     document.getElementById('openPrereqMapBtn').addEventListener('click', openPrereqMapModal);
-    document.getElementById('dashOpenPrereqMapBtn').addEventListener('click', openPrereqMapModal);
     document.getElementById('closePrereqMapBtn').addEventListener('click', closePrereqMapModal);
     document.getElementById('prereqMapModalBackdrop').addEventListener('click', (e) => { if (e.target.id === 'prereqMapModalBackdrop') closePrereqMapModal(); });
 

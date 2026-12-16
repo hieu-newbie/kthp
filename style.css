@@ -203,7 +203,6 @@ code {
 
 /* Prevent CSS Grid children from causing mobile horizontal overflow */
 .kpi-grid > *,
-.prereq-chips > *,
 .charts-grid > *,
 .semester-overview-grid > *,
 .gpa-main-grid > *,
@@ -1201,55 +1200,6 @@ code {
   font-size: 0.84rem;
   color: var(--text-secondary);
   margin-top: 2px;
-}
-
-.prereq-chips {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.prereq-chip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  cursor: pointer;
-  text-align: left;
-  transition: all var(--transition);
-}
-
-.prereq-chip:hover {
-  border-color: var(--husc-royal);
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-xs);
-}
-
-.prereq-chip-info {
-  min-width: 0;
-}
-
-.prereq-code {
-  font-family: var(--font-display);
-  font-size: 0.81rem;
-  font-weight: 700;
-  color: var(--husc-navy);
-}
-
-[data-theme="dark"] .prereq-code {
-  color: #93C5FD;
-}
-
-.prereq-name {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* 2 Charts Grid */
@@ -5996,7 +5946,6 @@ body.privacy-mode .retake-attempt-list {
   .tt-summary-strip {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .prereq-chips,
   .semester-overview-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -6177,7 +6126,6 @@ body.privacy-mode .retake-attempt-list {
   }
   .kpi-grid,
   .grad-checklist-grid,
-  .prereq-chips,
   .semester-overview-grid,
   .tt-summary-strip,
   .quick-prompts-grid,
