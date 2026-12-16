@@ -21,7 +21,7 @@
   <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=20261216-4" />
+  <link rel="stylesheet" href="style.css?v=20261216-5" />
 </head>
 <body>
   <!-- ======================== HEADER ======================== -->
@@ -369,12 +369,12 @@
         </div>
       </div>
 
-      <!-- Graduation Requirements Checklist (5 Pillars) -->
+      <!-- Graduation Requirements Checklist (Credit Structure + 4 Mandatory Criteria) -->
       <div class="card grad-checklist-card" id="gradChecklistCard">
         <div class="card-header">
           <div>
             <h2 class="card-title">Điều kiện tốt nghiệp (Checklist chuẩn đầu ra HUSC)</h2>
-            <p class="card-subtitle">Theo dõi đầy đủ 4 chứng chỉ/tiêu chí bắt buộc bên cạnh mốc tín chỉ tối thiểu</p>
+            <p class="card-subtitle">Kiểm tra đồng thời cơ cấu tín chỉ (Tổng / Bắt buộc / Tự chọn &amp; TN), CPA &ge; 2.00 và 4 chứng chỉ bắt buộc</p>
           </div>
           <div class="checklist-progress-wrap">
             <span class="chip chip-blue" id="gradChecklistRatio">0 / 5 tiêu chí (0%)</span>
@@ -385,19 +385,72 @@
           <div class="checklist-mini-fill" id="gradChecklistBar" style="width: 0%;"></div>
         </div>
 
-        <div class="grad-checklist-grid">
-          <!-- Item 0: Auto Credits & CPA -->
-          <div class="check-card auto-check" id="checkItemCredits">
-            <div class="check-card-head">
+        <!-- Auto Credit Structure Panel (3 Sub-criteria: Total, Mandatory, Elective & Capstone) -->
+        <div class="credit-structure-panel" id="checkItemCredits">
+          <div class="credit-structure-head">
+            <div class="credit-structure-title">
               <span class="check-status-icon" id="checkIconCredits"><i data-lucide="circle-dashed"></i></span>
               <div>
-                <h4>Tín chỉ tích lũy &amp; CPA &ge; 2.00</h4>
-                <p id="checkDescCredits">Cần đạt 127 TC và CPA tối thiểu 2.00/4.0</p>
+                <h4>Cơ cấu tín chỉ tốt nghiệp &amp; CPA &ge; 2.00 (Tự động đối chiếu)</h4>
+                <p id="checkDescCredits">Cần đạt đồng thời: Tổng &ge; 127 TC, đủ khối Bắt buộc, đủ khối Tự chọn &amp; TN và CPA &ge; 2.00</p>
               </div>
             </div>
             <span class="check-state-pill" id="checkPillCredits">Chưa đạt</span>
           </div>
 
+          <!-- Mismatch / Incomplete Structure Warning (e.g. Total >= 127 TC but missing Mandatory / Elective) -->
+          <div class="credit-structure-warning hidden" id="creditStructureWarning" role="alert">
+            <i data-lucide="alert-triangle"></i>
+            <span id="creditStructureWarningText"></span>
+          </div>
+
+          <div class="credit-structure-grid">
+            <!-- Sub 1: Total Credits -->
+            <div class="cs-sub-card" id="subCreditTotal">
+              <div class="cs-sub-top">
+                <span class="cs-sub-label">Tổng tín chỉ tích lũy</span>
+                <span class="cs-sub-badge pending" id="subTotalBadge">Chưa đạt</span>
+              </div>
+              <div class="cs-sub-val" id="subTotalVal">0 / 127 TC</div>
+              <div class="cs-sub-bar"><div class="cs-sub-fill" id="subTotalBar" style="width: 0%;"></div></div>
+              <div class="cs-sub-meta" id="subTotalMeta">Tối thiểu 127 TC · CPA: Chưa có điểm</div>
+            </div>
+
+            <!-- Sub 2: Mandatory Block -->
+            <div class="cs-sub-card" id="subCreditMandatory">
+              <div class="cs-sub-top">
+                <span class="cs-sub-label">Khối kiến thức Bắt buộc</span>
+                <span class="cs-sub-badge pending" id="subMandatoryBadge">Chưa đạt</span>
+              </div>
+              <div class="cs-sub-val" id="subMandatoryVal">0 / 123 TC</div>
+              <div class="cs-sub-bar"><div class="cs-sub-fill" id="subMandatoryBar" style="width: 0%;"></div></div>
+              <div class="cs-sub-meta" id="subMandatoryMeta">0 / 41 môn Bắt buộc đã qua</div>
+              <div class="cs-threshold-row">
+                <label for="minMandatoryInput">Ngưỡng tối thiểu:</label>
+                <input type="number" id="minMandatoryInput" class="cs-threshold-input" min="0" max="200" step="1" placeholder="123" title="Để trống để tự tính theo tổng TC Bắt buộc trong lộ trình" />
+                <span>TC</span>
+              </div>
+            </div>
+
+            <!-- Sub 3: Elective & Capstone Block -->
+            <div class="cs-sub-card" id="subCreditElective">
+              <div class="cs-sub-top">
+                <span class="cs-sub-label">Khối Tự chọn &amp; Tốt nghiệp</span>
+                <span class="cs-sub-badge pending" id="subElectiveBadge">Chưa đạt</span>
+              </div>
+              <div class="cs-sub-val" id="subElectiveVal">0 / 16 TC</div>
+              <div class="cs-sub-bar"><div class="cs-sub-fill" id="subElectiveBar" style="width: 0%;"></div></div>
+              <div class="cs-sub-meta" id="subElectiveMeta">0 / 3 mục (Tự chọn 1, 2 &amp; Khóa luận 10 TC)</div>
+              <div class="cs-threshold-row">
+                <label for="minElectiveInput">Ngưỡng tối thiểu:</label>
+                <input type="number" id="minElectiveInput" class="cs-threshold-input" min="0" max="100" step="1" placeholder="16" title="Để trống để tự tính theo tổng TC Tự chọn trong lộ trình" />
+                <span>TC</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grad-checklist-grid">
           <!-- Item 1: GDTC -->
           <label class="check-card clickable" for="chkGdtc">
             <div class="check-card-head">
@@ -1876,6 +1929,6 @@
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Main Application Script -->
-  <script src="script.js?v=20261216-4" defer></script>
+  <script src="script.js?v=20261216-5" defer></script>
 </body>
 </html>

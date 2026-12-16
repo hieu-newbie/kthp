@@ -3915,9 +3915,236 @@ code {
   transition: width 0.35s ease;
 }
 
+/* Credit Structure Sub-Panel (Total / Mandatory / Elective & Capstone) */
+.credit-structure-panel {
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-color);
+  background: var(--bg-page);
+  margin-bottom: 12px;
+  transition: border-color var(--transition), background-color var(--transition);
+}
+
+.credit-structure-panel.completed {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+}
+
+.credit-structure-panel.warning-state {
+  border-color: var(--warning-border);
+  background: var(--warning-bg);
+}
+
+.credit-structure-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 11px;
+}
+
+.credit-structure-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  min-width: 0;
+}
+
+.credit-structure-title h4 {
+  font-size: 0.87rem;
+  font-weight: 800;
+  line-height: 1.3;
+  margin-bottom: 2px;
+}
+
+.credit-structure-title p {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.credit-structure-panel.completed .check-status-icon {
+  color: var(--success);
+}
+
+.credit-structure-panel.warning-state .check-status-icon {
+  color: var(--warning);
+}
+
+.credit-structure-panel.completed .check-state-pill {
+  background: var(--success);
+  color: #FFFFFF;
+  border-color: var(--success);
+}
+
+.credit-structure-panel.warning-state .check-state-pill {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+}
+
+.credit-structure-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  margin-bottom: 11px;
+  border-radius: 9px;
+  border: 1px solid var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.credit-structure-warning svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--danger);
+}
+
+.credit-structure-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.credit-structure-grid > * {
+  min-width: 0;
+}
+
+.cs-sub-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 11px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-surface);
+  transition: border-color var(--transition);
+}
+
+.cs-sub-card.passed {
+  border-color: var(--success-border);
+}
+
+.cs-sub-card.missing-alert {
+  border-color: var(--danger-border);
+}
+
+.cs-sub-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cs-sub-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.cs-sub-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  font-size: 0.69rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cs-sub-badge.ok {
+  background: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid var(--success-border);
+}
+
+.cs-sub-badge.pending {
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  border: 1px solid var(--warning-border);
+}
+
+.cs-sub-badge.alert {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
+}
+
+.cs-sub-val {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.cs-sub-bar {
+  width: 100%;
+  height: 7px;
+  border-radius: var(--radius-full);
+  background: var(--bg-subtle);
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+}
+
+.cs-sub-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2563EB, #3B82F6);
+  transition: width 0.35s ease;
+}
+
+.cs-sub-card.passed .cs-sub-fill {
+  background: linear-gradient(90deg, #059669, #10B981);
+}
+
+.cs-sub-card.missing-alert .cs-sub-fill {
+  background: linear-gradient(90deg, #D97706, #DC2626);
+}
+
+.cs-sub-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  line-height: 1.38;
+}
+
+.cs-threshold-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border-color);
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+.cs-threshold-input {
+  width: 54px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+}
+
+.cs-threshold-input:focus {
+  border-color: var(--husc-royal);
+}
+
 .grad-checklist-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -5574,6 +5801,9 @@ body.privacy-mode .retake-attempt-list {
 }
 
 @media (max-width: 1180px) {
+  .credit-structure-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .btn-api .btn-label {
     display: none;
   }
