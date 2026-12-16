@@ -19,8 +19,23 @@
     API_KEY: 'husc_cntt_k50_gemini_api_key',
     MODEL: 'husc_cntt_k50_gemini_model',
     THEME: 'husc_cntt_k50_theme',
-    PRIVACY: 'husc_cntt_k50_privacy_blur'
+    PRIVACY: 'husc_cntt_k50_privacy_blur',
+    USER_PROFILE: 'husc_cntt_k50_user_profile'
   };
+
+  const VALID_USER_TERMS = [
+    'Kỳ 1 - Năm 1',
+    'Kỳ 2 - Năm 1',
+    'Kỳ Hè - Năm 1',
+    'Kỳ 3 - Năm 2',
+    'Kỳ 4 - Năm 2',
+    'Kỳ Hè - Năm 2',
+    'Kỳ 5 - Năm 3',
+    'Kỳ 6 - Năm 3',
+    'Kỳ Hè - Năm 3',
+    'Kỳ 7 - Năm 4',
+    'Kỳ 8 - Năm 4'
+  ];
 
   const VALID_MODELS = ['gemini-3.5-flash-lite'];
   const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
@@ -751,6 +766,77 @@
     try {
       localStorage.setItem(STORAGE_KEYS.MODEL, safeModel);
     } catch { /* ignore */ }
+  }
+
+  function sanitizeUserProfile(raw) {
+    const base = { fullName: '', dob: '', currentTerm: 'Kỳ 1 - Năm 1' };
+    if (!raw || typeof raw !== 'object') return base;
+    const dobStr = typeof raw.dob === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.dob.trim()) ? raw.dob.trim() : '';
+    const termStr = VALID_USER_TERMS.includes(raw.currentTerm) ? raw.currentTerm : 'Kỳ 1 - Năm 1';
+    return {
+      fullName: String(raw.fullName || '').trim().slice(0, 80),
+      dob: dobStr,
+      currentTerm: termStr
+    };
+  }
+
+  function loadUserProfile() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEYS.USER_PROFILE);
+      return raw ? sanitizeUserProfile(JSON.parse(raw)) : sanitizeUserProfile(null);
+    } catch {
+      return sanitizeUserProfile(null);
+    }
+  }
+
+  function saveUserProfile(nextProfile) {
+    userProfile = sanitizeUserProfile(nextProfile);
+    try {
+      localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(userProfile));
+    } catch { /* ignore */ }
+    updateUserProfileButtonUi();
+  }
+
+  let userProfile = loadUserProfile();
+
+  function updateUserProfileButtonUi() {
+    const btn = document.getElementById('userProfileBtn');
+    if (!btn) return;
+    const hasName = Boolean(userProfile.fullName);
+    btn.classList.toggle('has-profile', hasName);
+    btn.setAttribute(
+      'title',
+      hasName
+        ? `Thông tin cá nhân: ${userProfile.fullName} (${userProfile.currentTerm})`
+        : `Thông tin cá nhân (${userProfile.currentTerm})`
+    );
+  }
+
+  function syncUserProfileFormFields() {
+    const nameEl = document.getElementById('userFullNameInput');
+    const dobEl = document.getElementById('userDobInput');
+    const termEl = document.getElementById('userCurrentTermSelect');
+    if (nameEl) nameEl.value = userProfile.fullName || '';
+    if (dobEl) dobEl.value = userProfile.dob || '';
+    if (termEl) termEl.value = userProfile.currentTerm || 'Kỳ 1 - Năm 1';
+  }
+
+  function openUserProfileModal() {
+    closeNotifDropdown();
+    syncUserProfileFormFields();
+    const backdrop = document.getElementById('userProfileModalBackdrop');
+    const btn = document.getElementById('userProfileBtn');
+    if (backdrop) backdrop.classList.remove('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'true');
+    refreshIcons();
+    setTimeout(() => document.getElementById('userFullNameInput')?.focus(), 40);
+  }
+
+  function closeUserProfileModal() {
+    const backdrop = document.getElementById('userProfileModalBackdrop');
+    const btn = document.getElementById('userProfileBtn');
+    if (backdrop) backdrop.classList.add('hidden');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
   }
 
   // Runtime UI Variables
@@ -4116,7 +4202,13 @@
     const cpaLabel = stats.gradedCredits > 0 && stats.cpa4 !== null ? `${stats.cpa4.toFixed(2)} (${stats.rank.label})` : 'Chưa có điểm';
     const ttLabel = ttStats.totalSessions > 0 ? `${ttStats.totalSessions} buổi · ${ttStats.totalPeriods} tiết` : 'Chưa tạo TKB';
 
+    const studentRow = userProfile.fullName
+      ? `<li><span>Sinh viên</span><strong>${escapeHtml(userProfile.fullName)}</strong></li>`
+      : '';
+
     document.getElementById('aiContextMetrics').innerHTML = `
+      ${studentRow}
+      <li><span>Kỳ hiện tại</span><strong>${escapeHtml(userProfile.currentTerm)}</strong></li>
       <li><span>Hồ sơ / Khóa</span><strong>${escapeHtml(getActiveProfile().name)}</strong></li>
       <li><span>Tín chỉ tích lũy</span><strong>${stats.passedCredits} / ${stats.gradTarget} TC (${stats.progressPercent.toFixed(1)}%)</strong></li>
       <li><span>CPA Hệ 4</span><strong class="privacy-sensitive">${cpaLabel}</strong></li>
@@ -4146,8 +4238,13 @@
         : 'Chưa có lịch học.';
     const activeReminders = appState.reminders.filter((r) => !r.done).map((r) => `- ${r.courseCode ? '[' + r.courseCode + '] ' : ''}${r.title} (${formatDateTimeVi(r.dueAt)})`).join('\n') || 'Không có.';
 
-    return `Bạn là Trợ lý Cố vấn Học tập AI của Khoa CNTT, Trường Đại học Khoa học – Đại học Huế (HUSC), hỗ trợ sinh viên hồ sơ "${getActiveProfile().name}".
-Trả lời tiếng Việt ngắn gọn, rõ ràng, có cấu trúc, dựa sát hồ sơ thực tế dưới đây:
+    const studentIntro = userProfile.fullName
+      ? `sinh viên ${userProfile.fullName}${userProfile.dob ? ` (sinh ngày ${userProfile.dob.split('-').reverse().join('/')})` : ''}, đang học ${userProfile.currentTerm}, thuộc hồ sơ "${getActiveProfile().name}"`
+      : `sinh viên đang học ${userProfile.currentTerm}, thuộc hồ sơ "${getActiveProfile().name}"`;
+
+    return `Bạn là Trợ lý Cố vấn Học tập AI của Khoa CNTT, Trường Đại học Khoa học – Đại học Huế (HUSC), hỗ trợ ${studentIntro}.
+Hãy xưng hô thân thiện (gọi tên sinh viên nếu có) và tư vấn bám sát kỳ học hiện tại (${userProfile.currentTerm}) cùng hồ sơ thực tế dưới đây:
+- Kỳ học & Năm học hiện tại: ${userProfile.currentTerm}.
 - Mục tiêu TN: ${stats.gradTarget} TC | Đã qua: ${stats.passedCredits} TC (${stats.progressPercent.toFixed(1)}%) | Bắt buộc: ${stats.mandatoryPassedCredits}/${stats.mandatoryTarget} TC | Tự chọn & TN: ${stats.electivePassedCredits}/${stats.electiveTarget} TC | Đang học: ${stats.studyingCredits} TC (${studyingList || 'Không có'}).
 - CPA hiện tại: ${stats.cpa4 !== null ? `${stats.cpa4.toFixed(2)}/4.0 (Hệ 10: ${stats.cpa10.toFixed(2)}, ${stats.rank.label})` : 'Chưa có điểm'}. Điểm chi tiết: ${gradedList || 'Chưa có'}. Môn điểm thấp: ${lowScoreList || 'Không có'}.
 - Tổng TC học lại/cải thiện: ${stats.retakeCredits} TC (${stats.retakeRatioPercent.toFixed(1)}% so với mốc 5%).
@@ -4371,7 +4468,10 @@ ${activeReminders}`;
     const stats = computeStats();
     const ttStats = computeTimetableStats();
     const cpaStr = stats.cpa4 !== null ? `**${stats.cpa4.toFixed(2)}/4.0 (${stats.rank.label})**` : '**chưa nhập điểm**';
-    const welcomeText = `Xin chào sinh viên **${getActiveProfile().name} – HUSC**! Mình đã đồng bộ **Lộ trình ${appState.courses.length} môn**, **CPA** (${cpaStr}), **Checklist tốt nghiệp** và **Thời khóa biểu** (${ttStats.totalSessions} buổi). Hãy chọn gợi ý bên trên hoặc đặt câu hỏi bất kỳ nhé!`;
+    const greetingTarget = userProfile.fullName
+      ? `**${userProfile.fullName}** (${userProfile.currentTerm} · ${getActiveProfile().name})`
+      : `sinh viên **${getActiveProfile().name} – HUSC** (${userProfile.currentTerm})`;
+    const welcomeText = `Xin chào ${greetingTarget}! Mình đã đồng bộ **Lộ trình ${appState.courses.length} môn**, **CPA** (${cpaStr}), **Checklist tốt nghiệp** và **Thời khóa biểu** (${ttStats.totalSessions} buổi). Hãy chọn gợi ý bên trên hoặc đặt câu hỏi bất kỳ nhé!`;
     appendChatMessage({ role: 'assistant', text: welcomeText, isDemo: !getApiKey() });
   }
 
@@ -4436,6 +4536,7 @@ ${activeReminders}`;
       exportedAt: new Date().toISOString(),
       profileName: prof.name,
       targetCredits: prof.targetCredits,
+      userProfile,
       data: {
         courses: appState.courses,
         statuses: appState.statuses,
@@ -4475,6 +4576,10 @@ ${activeReminders}`;
         appState = nextState;
         if (parsed.targetCredits) {
           profilesStore.profiles[profilesStore.activeProfileId].targetCredits = Math.max(60, Math.min(200, Math.round(Number(parsed.targetCredits))));
+        }
+        if (parsed.userProfile && typeof parsed.userProfile === 'object') {
+          saveUserProfile(parsed.userProfile);
+          syncUserProfileFormFields();
         }
         targetRemainingOverridden = false;
         saveState();
@@ -5329,6 +5434,16 @@ ${activeReminders}`;
         action: () => { switchSection('roadmap'); openCourseModal(null); }
       },
       {
+        id: 'cmd-user-profile',
+        group: 'Lệnh nhanh',
+        icon: 'user-circle-2',
+        title: 'Mở Thông tin cá nhân (User Profile)',
+        sub: userProfile.fullName ? `${userProfile.fullName} · ${userProfile.currentTerm}` : `Cập nhật họ tên, ngày sinh & kỳ học hiện tại (${userProfile.currentTerm})`,
+        badge: 'Hồ sơ',
+        keywords: 'thong tin ca nhan ho ten ngay sinh user profile ky hoc hien tai',
+        action: () => openUserProfileModal()
+      },
+      {
         id: 'cmd-open-api',
         group: 'Lệnh nhanh',
         icon: 'key-round',
@@ -6166,9 +6281,25 @@ ${activeReminders}`;
     document.querySelectorAll('[data-jump-section]').forEach((btn) => btn.addEventListener('click', () => switchSection(btn.dataset.jumpSection)));
     document.querySelector('.brand')?.addEventListener('click', (e) => { e.preventDefault(); switchSection('dashboard'); });
 
-    // Theme, Privacy Blur, Command Palette & Undo
+    // Theme, User Profile, Privacy Blur, Command Palette & Undo
     document.getElementById('themeToggleBtn').addEventListener('click', () => {
       applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+    document.getElementById('userProfileBtn').addEventListener('click', openUserProfileModal);
+    document.getElementById('closeUserProfileBtn').addEventListener('click', closeUserProfileModal);
+    document.getElementById('userProfileModalBackdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'userProfileModalBackdrop') closeUserProfileModal();
+    });
+    document.getElementById('userProfileForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      saveUserProfile({
+        fullName: document.getElementById('userFullNameInput').value,
+        dob: document.getElementById('userDobInput').value,
+        currentTerm: document.getElementById('userCurrentTermSelect').value
+      });
+      closeUserProfileModal();
+      renderAiContextSidebar();
+      showToast('Đã lưu thông tin cá nhân!', 'success');
     });
     document.getElementById('privacyToggleBtn').addEventListener('click', togglePrivacyMode);
     document.getElementById('openCmdPaletteBtn').addEventListener('click', openCmdPalette);
@@ -6708,6 +6839,7 @@ ${activeReminders}`;
         closeProfileModal();
         closeShareModal();
         closeReceiveShareModal();
+        closeUserProfileModal();
         return;
       }
 
@@ -6785,6 +6917,8 @@ ${activeReminders}`;
     sanitizeStoredModel();
     initTheme();
     initPrivacyMode();
+    updateUserProfileButtonUi();
+    syncUserProfileFormFields();
     bindEvents();
     updateUndoButtonUi();
     syncWhatIfFromStudying(true);

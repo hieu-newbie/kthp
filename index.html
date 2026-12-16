@@ -21,7 +21,7 @@
   <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=20261216-7" />
+  <link rel="stylesheet" href="style.css?v=20261216-8" />
 </head>
 <body>
   <!-- ======================== HEADER ======================== -->
@@ -196,6 +196,10 @@
 
         <button type="button" class="btn btn-icon" id="themeToggleBtn" aria-label="Chuyển chế độ Sáng / Tối" title="Chuyển chế độ Sáng / Tối">
           <i data-lucide="moon"></i>
+        </button>
+
+        <button type="button" class="btn btn-icon btn-user-profile" id="userProfileBtn" aria-haspopup="dialog" aria-expanded="false" aria-label="Thông tin cá nhân" title="Thông tin cá nhân">
+          <i data-lucide="user-circle-2"></i>
         </button>
       </div>
     </div>
@@ -1923,10 +1927,64 @@
     </div>
   </div>
 
+  <!-- ======================== MODAL 11: USER PROFILE (THÔNG TIN CÁ NHÂN) ======================== -->
+  <div class="modal-backdrop hidden" id="userProfileModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="userProfileModalTitle">
+    <div class="modal-dialog modal-user-profile">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="modal-icon"><i data-lucide="user-circle-2"></i></span>
+          <div>
+            <h2 id="userProfileModalTitle">Thông tin cá nhân</h2>
+            <p class="modal-subtitle">Cá nhân hóa hồ sơ sinh viên &amp; ngữ cảnh tư vấn Trợ lý AI</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-icon" id="closeUserProfileBtn" aria-label="Đóng hộp thoại thông tin cá nhân">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form id="userProfileForm" class="user-profile-form">
+          <div class="form-group">
+            <label for="userFullNameInput">Họ và tên</label>
+            <input type="text" id="userFullNameInput" placeholder="Nhập họ và tên sinh viên..." maxlength="80" autocomplete="name" />
+          </div>
+
+          <div class="form-group">
+            <label for="userDobInput">Ngày sinh</label>
+            <input type="date" id="userDobInput" />
+          </div>
+
+          <div class="form-group">
+            <label for="userCurrentTermSelect">Kỳ học &amp; Năm học hiện tại</label>
+            <select id="userCurrentTermSelect">
+              <option value="Kỳ 1 - Năm 1">Kỳ 1 - Năm 1</option>
+              <option value="Kỳ 2 - Năm 1">Kỳ 2 - Năm 1</option>
+              <option value="Kỳ Hè - Năm 1">Kỳ Hè - Năm 1</option>
+              <option value="Kỳ 3 - Năm 2">Kỳ 3 - Năm 2</option>
+              <option value="Kỳ 4 - Năm 2">Kỳ 4 - Năm 2</option>
+              <option value="Kỳ Hè - Năm 2">Kỳ Hè - Năm 2</option>
+              <option value="Kỳ 5 - Năm 3">Kỳ 5 - Năm 3</option>
+              <option value="Kỳ 6 - Năm 3">Kỳ 6 - Năm 3</option>
+              <option value="Kỳ Hè - Năm 3">Kỳ Hè - Năm 3</option>
+              <option value="Kỳ 7 - Năm 4">Kỳ 7 - Năm 4</option>
+              <option value="Kỳ 8 - Năm 4">Kỳ 8 - Năm 4</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-profile-save full-width" id="saveUserProfileBtn">
+            <i data-lucide="save"></i>
+            <span>Lưu thông tin</span>
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- ======================== TOAST CONTAINER ======================== -->
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Main Application Script -->
-  <script src="script.js?v=20261216-7" defer></script>
+  <script src="script.js?v=20261216-8" defer></script>
 </body>
 </html>
