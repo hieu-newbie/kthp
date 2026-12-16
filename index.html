@@ -19,7 +19,7 @@
   <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=20261216-1" />
+  <link rel="stylesheet" href="style.css?v=20261216-2" />
 </head>
 <body>
   <!-- ======================== HEADER ======================== -->
@@ -321,7 +321,7 @@
             <span class="kpi-icon"><i data-lucide="hourglass"></i></span>
           </div>
           <div class="kpi-value" id="kpiRemainingCredits">127 TC</div>
-          <p class="kpi-sub" id="kpiRemainingSub">Lộ trình chuẩn 139 TC (dư 12 TC)</p>
+          <p class="kpi-sub" id="kpiRemainingSub">Cần thêm để đạt mốc tối thiểu 127 TC</p>
         </article>
 
         <article class="kpi-card kpi-cpa">
@@ -346,9 +346,9 @@
       <div class="card progress-card">
         <div class="progress-card-top">
           <div>
-            <h2 class="card-title">Tiến độ tích lũy tín chỉ tốt nghiệp (Mốc 127 TC)</h2>
+            <h2 class="card-title" id="progressCardTitle">Tiến độ tích lũy tín chỉ tốt nghiệp (Mốc 127 TC)</h2>
             <p class="card-subtitle" id="progressSummaryText">
-              Đã tích lũy <strong>0 / 127 TC</strong>. Nếu qua toàn bộ <strong>17 TC</strong> đang học, bạn sẽ đạt <strong>17 / 127 TC</strong> (13.4%).
+              Đã tích lũy <strong>0 / 127 TC</strong> (0.0%). Nếu qua toàn bộ <strong>17 TC</strong> đang học, bạn sẽ đạt <strong>17 / 127 TC</strong> (13.4% mốc tốt nghiệp).
             </p>
           </div>
           <div class="progress-badges">
@@ -366,10 +366,15 @@
         </div>
 
         <div class="progress-legend">
-          <span><i class="dot dot-passed"></i> Đã qua (<strong id="legendPassed">0 TC</strong>)</span>
-          <span><i class="dot dot-studying"></i> Dự kiến đang học (<strong id="legendStudying">17 TC</strong>)</span>
-          <span><i class="dot dot-unstarted"></i> Chưa học (<strong id="legendNotStarted">122 TC</strong>)</span>
+          <span><i class="dot dot-passed"></i> Đã qua (<strong id="legendPassed">0 TC · 0.0%</strong>)</span>
+          <span><i class="dot dot-studying"></i> Dự kiến đang học (<strong id="legendStudying">17 TC · 13.4%</strong>)</span>
+          <span><i class="dot dot-unstarted"></i> <span id="legendRemainingLabel">Còn thiếu (mốc 127 TC)</span> (<strong id="legendNotStarted">110 TC · 86.6%</strong>)</span>
           <span class="legend-right">Định hướng: <strong id="activeTrackLabel">Chưa chọn</strong></span>
+        </div>
+
+        <div class="progress-curriculum-note" id="progressCurriculumNote">
+          <i data-lucide="info"></i>
+          <span>Tổng lộ trình chuẩn: <strong>139 TC</strong> (dư dự phòng <strong>12 TC</strong> so với mốc tốt nghiệp 127 TC).</span>
         </div>
       </div>
 
@@ -1875,6 +1880,6 @@
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Main Application Script -->
-  <script src="script.js?v=20261216-1" defer></script>
+  <script src="script.js?v=20261216-2" defer></script>
 </body>
 </html>

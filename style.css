@@ -1071,6 +1071,29 @@ code {
   color: var(--text-muted);
 }
 
+.progress-curriculum-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border-color);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+
+.progress-curriculum-note svg {
+  width: 14px;
+  height: 14px;
+  color: var(--husc-royal);
+  flex-shrink: 0;
+}
+
+.progress-curriculum-note strong {
+  color: var(--text-secondary);
+}
+
 /* Alert Boxes */
 .alert-box {
   border-radius: var(--radius-lg);

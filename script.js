@@ -453,7 +453,7 @@
      ======================================================================== */
 
   function convertScore10(rawScore) {
-    if (rawScore === null || rawScore === undefined || rawScore === '') return null;
+    if (rawScore === null || rawScore === undefined || String(rawScore).trim() === '') return null;
     const num = Number(rawScore);
     if (!Number.isFinite(num)) return null;
     const s = Math.round(Math.min(10, Math.max(0, num)) * 10) / 10;
@@ -950,10 +950,12 @@
   }
 
   function getEffectiveScore10(courseId) {
-    const hist = getScoreHistory(courseId);
-    if (hist.length > 0) return Math.max(...hist);
+    const hist = getScoreHistory(courseId).filter((v) => v !== null && v !== undefined && String(v).trim() !== '' && Number.isFinite(Number(v)));
+    if (hist.length > 0) return Math.max(...hist.map(Number));
     const s = appState.scores?.[courseId];
-    return s !== null && s !== undefined ? Number(s) : null;
+    if (s === null || s === undefined || String(s).trim() === '') return null;
+    const num = Number(s);
+    return Number.isFinite(num) ? num : null;
   }
 
   function getResolvedCourses() {
@@ -1095,15 +1097,18 @@
       }
     });
 
-    const cpa4 = gradedCredits > 0 ? qualityPoints4 / gradedCredits : null;
-    const cpa10 = gradedCredits > 0 ? qualityPoints10 / gradedCredits : null;
-    const rank = getAcademicRank(cpa4);
+    const hasGrades = gradedCredits > 0;
+    const cpa4 = hasGrades ? qualityPoints4 / gradedCredits : null;
+    const cpa10 = hasGrades ? qualityPoints10 / gradedCredits : null;
+    const rank = hasGrades ? getAcademicRank(cpa4) : getAcademicRank(null);
+    const isCpaWarning = hasGrades && cpa4 !== null && cpa4 < 2.0;
 
     const remainingCredits = Math.max(0, gradTarget - passedCredits);
     const surplusCredits = Math.max(0, passedCredits - gradTarget);
     const progressPercent = gradTarget > 0 ? (passedCredits / gradTarget) * 100 : 0;
     const projectedCredits = passedCredits + studyingCredits;
     const projectedPercent = gradTarget > 0 ? (projectedCredits / gradTarget) * 100 : 0;
+    const remainingAfterStudying = Math.max(0, gradTarget - passedCredits - studyingCredits);
     const isEligible = passedCredits >= gradTarget;
     const retakeRatioPercent = gradTarget > 0 ? (retakeCredits / gradTarget) * 100 : 0;
 
@@ -1120,6 +1125,7 @@
       studyingCount,
       notStartedCount,
       remainingCredits,
+      remainingAfterStudying,
       surplusCredits,
       progressPercent,
       projectedCredits,
@@ -1128,6 +1134,8 @@
       bySemester,
       prereqCourses,
       unpassedPrereqs,
+      hasGrades,
+      isCpaWarning,
       gradedCredits,
       gradedCourseCount,
       qualityPoints4,
@@ -1333,24 +1341,24 @@
     }
 
     // 4 KPI Cards
+    const cappedPassedPct = Math.min(100, stats.progressPercent);
     document.getElementById('kpiPassedRatio').textContent = `${stats.passedCredits} / ${target} TC`;
-    document.getElementById('kpiPassedSub').textContent = `${stats.passedCount} / ${courses.length} học phần đã qua (${stats.progressPercent.toFixed(1)}%)`;
+    document.getElementById('kpiPassedSub').textContent = `${stats.passedCount} học phần đã qua · ${cappedPassedPct.toFixed(1)}% mốc ${target} TC`;
 
     document.getElementById('kpiStudyingCredits').textContent = `${stats.studyingCredits} TC`;
     document.getElementById('kpiStudyingSub').textContent = `${stats.studyingCount} học phần đang theo học`;
 
     document.getElementById('kpiRemainingCredits').textContent = `${stats.remainingCredits} TC`;
-    const reserve = Math.max(0, stats.totalCredits - target);
     document.getElementById('kpiRemainingSub').textContent = stats.isEligible
       ? stats.surplusCredits > 0
-        ? `Đạt mốc ${target} TC (dư +${stats.surplusCredits} TC dự phòng)`
+        ? `Đạt mốc tối thiểu ${target} TC (dư +${stats.surplusCredits} TC)`
         : `Đạt đúng mốc tối thiểu ${target} tín chỉ!`
-      : `Lộ trình hiện tại ${stats.totalCredits} TC (dư ${reserve} TC)`;
+      : `Cần thêm để đạt mốc tối thiểu ${target} TC`;
 
     const cpa4El = document.getElementById('kpiCpa4');
     const rankBadge = document.getElementById('kpiRankBadge');
     const cpa10Sub = document.getElementById('kpiCpa10Sub');
-    if (stats.cpa4 !== null) {
+    if (stats.gradedCredits > 0 && stats.cpa4 !== null) {
       cpa4El.textContent = stats.cpa4.toFixed(2);
       rankBadge.textContent = stats.rank.label;
       rankBadge.className = `rank-pill ${stats.rank.cls}`;
@@ -1362,32 +1370,58 @@
       cpa10Sub.textContent = 'Hệ 10: -- · Nhập điểm ở Lộ trình';
     }
 
-    // Progress Bar
-    const pctText = `${stats.progressPercent.toFixed(1)}%`;
-    document.getElementById('progressPercentLabel').textContent = pctText;
+    // Progress Bar — Mẫu số duy nhất là mốc tối thiểu xét tốt nghiệp (VD: 127 TC), tối đa 100%
+    const progressTitleEl = document.getElementById('progressCardTitle');
+    if (progressTitleEl) progressTitleEl.textContent = `Tiến độ tích lũy tín chỉ tốt nghiệp (Mốc ${target} TC)`;
+
     const passedBarWidth = Math.min(100, stats.progressPercent);
     const studyingBarWidth = Math.max(0, Math.min(100 - passedBarWidth, target > 0 ? (stats.studyingCredits / target) * 100 : 0));
+    const remainingBarPct = Math.max(0, 100 - passedBarWidth - studyingBarWidth);
+    const projectedCappedPct = Math.min(100, stats.projectedPercent);
+    const pctText = `${passedBarWidth.toFixed(1)}%`;
+
+    document.getElementById('progressPercentLabel').textContent = pctText;
     document.getElementById('progressBarPassed').style.width = `${passedBarWidth}%`;
     document.getElementById('progressBarStudying').style.width = `${studyingBarWidth}%`;
-    document.getElementById('progressTrack').setAttribute('aria-valuenow', Math.min(100, Math.round(stats.progressPercent)));
+    document.getElementById('progressTrack').setAttribute('aria-valuenow', Math.round(passedBarWidth));
     document.getElementById('graduationEligibleBadge').classList.toggle('hidden', !stats.isEligible);
 
     document.getElementById('progressSummaryText').innerHTML = stats.isEligible
-      ? `Chúc mừng! Bạn đã tích lũy <strong>${stats.passedCredits} / ${target} TC</strong> (${pctText}), hoàn thành điều kiện tín chỉ xét tốt nghiệp.`
-      : `Đã tích lũy <strong>${stats.passedCredits} / ${target} TC</strong>. Nếu qua toàn bộ <strong>${stats.studyingCredits} TC</strong> đang học, bạn sẽ đạt <strong>${stats.projectedCredits} / ${target} TC</strong> (${stats.projectedPercent.toFixed(1)}%).`;
+      ? `Chúc mừng! Bạn đã tích lũy <strong>${stats.passedCredits} / ${target} TC</strong> (đạt <strong>100%</strong> mốc tốt nghiệp${stats.surplusCredits > 0 ? `, dư +${stats.surplusCredits} TC` : ''}).`
+      : stats.projectedCredits >= target
+        ? `Đã tích lũy <strong>${stats.passedCredits} / ${target} TC</strong> (${pctText}). Nếu qua toàn bộ <strong>${stats.studyingCredits} TC</strong> đang học, bạn sẽ hoàn thành <strong>100% mốc tốt nghiệp ${target} TC</strong>${stats.projectedCredits > target ? ` (dư +${stats.projectedCredits - target} TC)` : ''}.`
+        : `Đã tích lũy <strong>${stats.passedCredits} / ${target} TC</strong> (${pctText}). Nếu qua toàn bộ <strong>${stats.studyingCredits} TC</strong> đang học, bạn sẽ đạt <strong>${stats.projectedCredits} / ${target} TC</strong> (${projectedCappedPct.toFixed(1)}% mốc tốt nghiệp).`;
 
-    document.getElementById('legendPassed').textContent = `${stats.passedCredits} TC`;
-    document.getElementById('legendStudying').textContent = `${stats.studyingCredits} TC`;
-    document.getElementById('legendNotStarted').textContent = `${stats.notStartedCredits} TC`;
+    document.getElementById('legendPassed').textContent = `${stats.passedCredits} TC · ${passedBarWidth.toFixed(1)}%`;
+    document.getElementById('legendStudying').textContent =
+      stats.passedCredits + stats.studyingCredits > target
+        ? `${stats.studyingCredits} TC · +${studyingBarWidth.toFixed(1)}% (chạm 100%)`
+        : `${stats.studyingCredits} TC · ${studyingBarWidth.toFixed(1)}%`;
+    const remLabelEl = document.getElementById('legendRemainingLabel');
+    if (remLabelEl) remLabelEl.textContent = `Còn thiếu (mốc ${target} TC)`;
+    document.getElementById('legendNotStarted').textContent = `${stats.remainingAfterStudying} TC · ${remainingBarPct.toFixed(1)}%`;
     const activeTrackObj = CAREER_TRACKS.find((t) => t.id === appState.activeTrack);
     document.getElementById('activeTrackLabel').textContent = activeTrackObj ? activeTrackObj.shortName : 'Chưa chọn';
+
+    // Dòng chú thích phụ riêng biệt cho tổng lộ trình chuẩn (139 TC) — không trộn vào mẫu số 127 TC
+    const curriculumNoteEl = document.getElementById('progressCurriculumNote');
+    if (curriculumNoteEl) {
+      const diffTotal = stats.totalCredits - target;
+      const diffText =
+        diffTotal > 0
+          ? `(dư dự phòng <strong>${diffTotal} TC</strong> so với mốc tốt nghiệp ${target} TC)`
+          : diffTotal === 0
+            ? `(vừa đủ mốc tốt nghiệp ${target} TC)`
+            : `(hiện thiếu <strong>${Math.abs(diffTotal)} TC</strong> so với mốc tốt nghiệp ${target} TC)`;
+      curriculumNoteEl.innerHTML = `<i data-lucide="info"></i><span>Tổng lộ trình chuẩn: <strong>${stats.totalCredits} TC</strong> (${courses.length} học phần) ${diffText}.</span>`;
+    }
 
     // Graduation Checklist (5 tiêu chí)
     renderGradChecklist(stats);
 
-    // Cảnh báo CPA < 2.0
+    // Cảnh báo CPA < 2.0 (chỉ kích hoạt khi gradedCredits > 0)
     const cpaWarnBox = document.getElementById('cpaWarningBox');
-    const isCpaWarning = stats.cpa4 !== null && stats.cpa4 < 2.0;
+    const isCpaWarning = stats.gradedCredits > 0 && stats.cpa4 !== null && stats.cpa4 < 2.0;
     cpaWarnBox.classList.toggle('hidden', !isCpaWarning);
     if (isCpaWarning) {
       document.getElementById('cpaWarningTitle').textContent = `Cảnh báo học vụ: CPA tích lũy đang ở mức ${stats.cpa4.toFixed(2)} / 4.0 (< 2.00)`;
@@ -1409,7 +1443,7 @@
 
   function renderGradChecklist(stats) {
     const cl = appState.gradChecklist;
-    const creditsOk = stats.passedCredits >= stats.gradTarget && (stats.cpa4 === null || stats.cpa4 >= 2.0);
+    const creditsOk = stats.passedCredits >= stats.gradTarget && (stats.gradedCredits === 0 || (stats.cpa4 !== null && stats.cpa4 >= 2.0));
     const itemsDone = [creditsOk, cl.gdtc, cl.gdqp, cl.english, cl.drlPassed].filter(Boolean).length;
     const pct = Math.round((itemsDone / 5) * 100);
 
@@ -1422,7 +1456,7 @@
     const credCard = document.getElementById('checkItemCredits');
     credCard.classList.toggle('completed', creditsOk);
     document.getElementById('checkIconCredits').innerHTML = `<i data-lucide="${creditsOk ? 'check-circle-2' : 'circle-dashed'}"></i>`;
-    document.getElementById('checkDescCredits').innerHTML = `Hiện có ${stats.passedCredits}/${stats.gradTarget} TC &middot; CPA: <span class="privacy-sensitive">${stats.cpa4 !== null ? stats.cpa4.toFixed(2) : 'chưa có'}</span>`;
+    document.getElementById('checkDescCredits').innerHTML = `Hiện có ${stats.passedCredits}/${stats.gradTarget} TC &middot; CPA: <span class="privacy-sensitive">${stats.gradedCredits > 0 && stats.cpa4 !== null ? stats.cpa4.toFixed(2) : 'Chưa có điểm'}</span>`;
     document.getElementById('checkPillCredits').textContent = creditsOk ? 'Đã đạt' : 'Chưa đạt';
 
     // Manual checkboxes
@@ -2577,7 +2611,7 @@
     const creditsSubEl = document.getElementById('gpaSummaryCreditsSub');
     const cpa10El = document.getElementById('gpaSummaryCpa10');
 
-    if (stats.cpa4 !== null) {
+    if (stats.gradedCredits > 0 && stats.cpa4 !== null) {
       cpa4El.textContent = stats.cpa4.toFixed(2);
       rankEl.textContent = stats.rank.label;
       rankEl.className = `rank-pill ${stats.rank.cls}`;
@@ -3995,7 +4029,7 @@
     const cl = appState.gradChecklist;
     const clDone = [stats.passedCredits >= stats.gradTarget && (stats.cpa4 === null || stats.cpa4 >= 2.0), cl.gdtc, cl.gdqp, cl.english, cl.drlPassed].filter(Boolean).length;
 
-    const cpaLabel = stats.cpa4 !== null ? `${stats.cpa4.toFixed(2)} (${stats.rank.label})` : 'Chưa có điểm';
+    const cpaLabel = stats.gradedCredits > 0 && stats.cpa4 !== null ? `${stats.cpa4.toFixed(2)} (${stats.rank.label})` : 'Chưa có điểm';
     const ttLabel = ttStats.totalSessions > 0 ? `${ttStats.totalSessions} buổi · ${ttStats.totalPeriods} tiết` : 'Chưa tạo TKB';
 
     document.getElementById('aiContextMetrics').innerHTML = `
@@ -4607,8 +4641,8 @@ ${activeReminders}`;
       }
     }
 
-    // 2. CẢNH BÁO HỌC VỤ (CPA < 2.0, Điểm F, Học lại > 5%, 4 Môn tiên quyết)
-    if (stats.cpa4 !== null && stats.cpa4 < 2.0) {
+    // 2. CẢNH BÁO HỌC VỤ (CPA < 2.0 chỉ khi gradedCredits > 0, Điểm F, Học lại > 5%, 4 Môn tiên quyết)
+    if (stats.gradedCredits > 0 && stats.cpa4 !== null && stats.cpa4 < 2.0) {
       items.push({
         id: `acad-cpa-low-${stats.cpa4.toFixed(2)}`,
         category: 'academic',
@@ -4620,7 +4654,7 @@ ${activeReminders}`;
       });
     }
 
-    if (stats.failedCourses.length > 0) {
+    if (stats.gradedCredits > 0 && stats.failedCourses.length > 0) {
       const failCodes = stats.failedCourses.map((c) => c.maHP).join(', ');
       items.push({
         id: `acad-failed-${failCodes}`,
