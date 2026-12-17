@@ -1919,7 +1919,6 @@
     renderSemesterTabs(stats);
     renderSemesterFocusBanner(stats);
     renderSummerMovePanel(courses);
-    renderCapstonePanel();
     renderCourseTable(courses);
     refreshIcons();
   }
@@ -2014,32 +2013,6 @@
       html += `</optgroup>`;
     }
     picker.innerHTML = html || '<option value="">Không có học phần nào khác</option>';
-  }
-
-  function renderCapstonePanel() {
-    const panel = document.getElementById('capstonePanel');
-    const hasCapstone = appState.courses.some((c) => c.id === 44 && c.isCapstoneSlot);
-    panel.classList.toggle('hidden', !hasCapstone || (activeSemesterTab !== 'all' && activeSemesterTab !== 'Kỳ 8'));
-
-    const thesisBtn = document.getElementById('capstoneThesisBtn');
-    const topicsBtn = document.getElementById('capstoneTopicsBtn');
-    const detailsEl = document.getElementById('capstoneDetails');
-
-    const isThesis = appState.capstoneMode === 'thesis';
-    thesisBtn.classList.toggle('active', isThesis);
-    thesisBtn.setAttribute('aria-checked', String(isThesis));
-    topicsBtn.classList.toggle('active', !isThesis);
-    topicsBtn.setAttribute('aria-checked', String(!isThesis));
-
-    if (isThesis) {
-      detailsEl.innerHTML = `
-        <span><strong>Phương án đang chọn:</strong> ${CAPSTONE_CONFIG.thesis.summary}</span>
-        <span class="topic-badge">TIN4019 &middot; Khóa luận tốt nghiệp (10 TC)</span>
-      `;
-    } else {
-      const chips = CAPSTONE_CONFIG.topics.breakdown.map((t) => `<span class="topic-badge">${t.code} &middot; ${t.label} (${t.credits} TC)</span>`).join('');
-      detailsEl.innerHTML = `<span><strong>Phương án đang chọn:</strong> ${CAPSTONE_CONFIG.topics.summary}</span>${chips}`;
-    }
   }
 
   function buildElectiveSelectHtml(courseId, selectedCode) {
@@ -6695,18 +6668,6 @@ Xem đầy đủ 8 thẻ kèm nguồn trích dẫn tại tab **Quy chế**!`;
       saveState();
       renderAllViews();
       showToast(`Đã đánh dấu toàn bộ học phần ${activeSemesterTab} là "Đã qua"!`, 'success', { showUndo: true });
-    });
-
-    document.querySelectorAll('[data-capstone]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const mode = btn.dataset.capstone;
-        if ((mode !== 'thesis' && mode !== 'topics') || appState.capstoneMode === mode) return;
-        pushUndoSnapshot('Đổi phương án tốt nghiệp Kỳ 8');
-        appState.capstoneMode = mode;
-        saveState();
-        renderAllViews();
-        showToast(mode === 'thesis' ? 'Kỳ 8: Khóa luận tốt nghiệp (TIN4019 — 10 TC).' : 'Kỳ 8: 3 Chuyên đề tốt nghiệp (10 TC).', 'info', { showUndo: true });
-      });
     });
 
     // GPA / CPA events

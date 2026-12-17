@@ -1436,102 +1436,6 @@ code {
   border: 1px solid var(--border-color);
 }
 
-/* Kỳ 8 Capstone Panel */
-.capstone-panel {
-  background: var(--bg-surface);
-  border: 1px solid var(--husc-tint-strong);
-  border-radius: var(--radius-lg);
-  padding: 16px 20px;
-  margin-bottom: 16px;
-  box-shadow: var(--shadow-xs);
-}
-
-.capstone-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.capstone-title-group {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.capstone-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: var(--husc-tint);
-  color: var(--husc-royal);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.capstone-title-group h3 { font-size: 0.95rem; font-weight: 700; }
-.capstone-title-group p { font-size: 0.8rem; color: var(--text-muted); }
-
-.segmented-control {
-  display: inline-flex;
-  background: var(--bg-subtle);
-  padding: 4px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-color);
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.segment-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 0.81rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all var(--transition);
-}
-
-.segment-btn svg { width: 15px; height: 15px; }
-
-.segment-btn.active {
-  background: var(--bg-surface);
-  color: var(--husc-royal);
-  box-shadow: var(--shadow-xs);
-}
-
-.capstone-details {
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px dashed var(--border-color);
-  font-size: 0.83rem;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.topic-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 7px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-color);
-  font-size: 0.77rem;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
 /* Filter Toolbar */
 .filter-bar {
   display: flex;
@@ -6252,8 +6156,6 @@ body.privacy-mode .retake-attempt-list {
   .handbook-search-bar .search-input-wrap { min-width: 0; width: 100%; flex: 1 1 100%; }
   .handbook-search-meta { font-size: 0.74rem; }
   .focus-left { min-width: 0; flex-wrap: wrap; }
-  .segmented-control { width: 100%; }
-  .segment-btn { flex: 1; justify-content: center; }
   .chat-card { height: 610px; }
   .chat-msg { max-width: 95%; }
 
