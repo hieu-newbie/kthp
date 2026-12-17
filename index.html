@@ -21,7 +21,7 @@
   <script src="https://unpkg.com/lucide@0.475.0/dist/umd/lucide.min.js" defer></script>
 
   <!-- Stylesheet -->
-  <link rel="stylesheet" href="style.css?v=20261216-15" />
+  <link rel="stylesheet" href="style.css?v=20261216-16" />
 </head>
 <body>
   <!-- ======================== HEADER ======================== -->
@@ -44,7 +44,7 @@
         </button>
         <button type="button" class="nav-link" data-section="roadmap">
           <i data-lucide="map"></i>
-          <span>Lộ trình &amp; Điểm</span>
+          <span>Danh sách học phần &amp; Điểm</span>
         </button>
         <button type="button" class="nav-link" data-section="gpa">
           <i data-lucide="calculator"></i>
@@ -216,7 +216,7 @@
     </button>
     <button type="button" class="mobile-nav-btn" data-section="roadmap">
       <i data-lucide="map"></i>
-      <span>Lộ trình</span>
+      <span>Học phần</span>
     </button>
     <button type="button" class="mobile-nav-btn" data-section="gpa">
       <i data-lucide="calculator"></i>
@@ -335,7 +335,7 @@
             <span class="kpi-value privacy-sensitive" id="kpiCpa4">--</span>
             <span class="rank-pill rank-none privacy-sensitive" id="kpiRankBadge">Chưa có điểm</span>
           </div>
-          <p class="kpi-sub privacy-sensitive" id="kpiCpa10Sub">Hệ 10: -- &middot; Nhập điểm ở Lộ trình</p>
+          <p class="kpi-sub privacy-sensitive" id="kpiCpa10Sub">Hệ 10: -- &middot; Nhập điểm ở Học phần</p>
         </article>
       </div>
 
@@ -563,7 +563,7 @@
             <canvas id="gpaTrendChart" class="privacy-sensitive" aria-label="Biểu đồ đường xu hướng GPA qua các học kỳ"></canvas>
             <div class="chart-empty-overlay" id="gpaChartEmptyHint">
               <i data-lucide="line-chart"></i>
-              <p>Chưa có dữ liệu điểm số. Hãy nhập điểm ở <strong>Lộ trình &amp; Điểm</strong> để vẽ đường biến động GPA.</p>
+              <p>Chưa có dữ liệu điểm số. Hãy nhập điểm ở <strong>Danh sách học phần &amp; Điểm</strong> để vẽ đường biến động GPA.</p>
               <button type="button" class="btn btn-secondary btn-sm" id="dashFillSampleGradesBtn">
                 <i data-lucide="wand-2"></i>
                 <span>Nạp điểm mẫu Kỳ 1 để xem thử</span>
@@ -592,7 +592,7 @@
     <section id="section-roadmap" class="app-section" aria-labelledby="roadmapHeading">
       <div class="section-header">
         <div>
-          <h1 id="roadmapHeading">Lộ trình học tập 4 năm &amp; Cập nhật điểm số</h1>
+          <h1 id="roadmapHeading">Danh sách học phần &amp; Cập nhật điểm số</h1>
           <p class="section-subtitle">
             Nhấn badge trạng thái để đổi nhanh 1 chạm hoặc nhập trực tiếp <strong>Điểm hệ 10</strong> để tự động quy đổi <strong>Điểm chữ &amp; Hệ 4</strong> và đồng bộ CPA.
           </p>
@@ -752,7 +752,7 @@
         <div>
           <h1 id="gpaHeading">Công cụ tính GPA / CPA &amp; Mô phỏng mục tiêu</h1>
           <p class="section-subtitle">
-            Tự động đồng bộ điểm số từ Lộ trình 4 năm, giả lập điểm dự kiến (What-if) và tính điểm tối thiểu cần đạt cho mục tiêu bằng Khá / Giỏi / Xuất sắc.
+            Tự động đồng bộ điểm số từ Danh sách học phần &amp; Điểm, giả lập điểm dự kiến (What-if) và tính điểm tối thiểu cần đạt cho mục tiêu bằng Khá / Giỏi / Xuất sắc.
           </p>
         </div>
         <div class="section-header-actions">
@@ -812,7 +812,7 @@
           <div class="card-header">
             <div>
               <h2 class="card-title">Tổng kết GPA từng học kỳ (Đồng bộ tự động)</h2>
-              <p class="card-subtitle">Tính theo điểm thực tế bạn đã nhập trong mục Lộ trình &amp; Điểm</p>
+              <p class="card-subtitle">Tính theo điểm thực tế bạn đã nhập trong mục Danh sách học phần &amp; Điểm</p>
             </div>
           </div>
           <div class="table-responsive">
@@ -1200,7 +1200,7 @@
           </button>
           <button type="button" class="btn btn-secondary btn-sm" data-jump-section="roadmap">
             <i data-lucide="map"></i>
-            <span>Về Lộ trình 4 năm</span>
+            <span>Về Danh sách học phần</span>
           </button>
         </div>
       </div>
@@ -1658,7 +1658,7 @@
         </form>
 
         <div class="modal-actions" style="margin-top:16px;">
-          <span class="form-hint" style="margin:0;">Điểm cao nhất tự động cập nhật sang Lộ trình &amp; CPA.</span>
+          <span class="form-hint" style="margin:0;">Điểm cao nhất tự động cập nhật sang Danh sách học phần &amp; CPA.</span>
           <button type="button" class="btn btn-ghost" id="doneRetakeModalBtn">Đóng</button>
         </div>
       </div>
@@ -2080,6 +2080,6 @@
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <!-- Main Application Script -->
-  <script src="script.js?v=20261216-13" defer></script>
+  <script src="script.js?v=20261216-14" defer></script>
 </body>
 </html>

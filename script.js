@@ -1463,7 +1463,7 @@
       cpa4El.textContent = '--';
       rankBadge.textContent = 'Chưa có điểm';
       rankBadge.className = 'rank-pill rank-none';
-      cpa10Sub.textContent = 'Hệ 10: -- · Nhập điểm ở Lộ trình';
+      cpa10Sub.textContent = 'Hệ 10: -- · Nhập điểm ở Học phần';
     }
 
     // Progress Bar — Mẫu số duy nhất là mốc tối thiểu xét tốt nghiệp (VD: 127 TC), tối đa 100%
@@ -4342,7 +4342,7 @@ ${activeReminders}
 
     if (norm.includes('cpa') || norm.includes('gpa') || norm.includes('3.2') || norm.includes('diem')) {
       if (stats.gradedCredits === 0) {
-        return `### Kế hoạch đạt Bằng Giỏi (CPA 3.20)\nHiện bạn chưa nhập điểm. Hãy nhập điểm ở **Lộ trình & Điểm** (hỗ trợ cả **Học lại / Cải thiện** lấy điểm cao nhất) rồi mở tab **GPA / CPA** để mô phỏng What-if!`;
+        return `### Kế hoạch đạt Bằng Giỏi (CPA 3.20)\nHiện bạn chưa nhập điểm. Hãy nhập điểm ở **Danh sách học phần & Điểm** (hỗ trợ cả **Học lại / Cải thiện** lấy điểm cao nhất) rồi mở tab **GPA / CPA** để mô phỏng What-if!`;
       }
       const rem = Math.max(1, stats.gradTarget - stats.gradedCredits);
       const req = (3.2 * (stats.gradedCredits + rem) - stats.qualityPoints4) / rem;
@@ -4350,7 +4350,7 @@ ${activeReminders}
     }
 
     if (norm.includes('he') || norm.includes('3.5') || norm.includes('hoc vuot')) {
-      return `### Chiến lược Học kỳ Hè để ra trường sớm 3.5 năm\n- Hệ thống đã hỗ trợ sẵn 3 tab **☀ Hè Năm 1**, **☀ Hè Năm 2**, **☀ Hè Năm 3** trong mục **Lộ trình & Điểm**!\n- Bấm nút **☀ Học hè** ngay trên dòng các môn \`LLCT...\` hoặc \`TOA...\` để chuyển nhanh sang Kỳ Hè nhằm giảm tải năm 3–4 còn 12–14 TC/kỳ.`;
+      return `### Chiến lược Học kỳ Hè để ra trường sớm 3.5 năm\n- Hệ thống đã hỗ trợ sẵn 3 tab **☀ Hè Năm 1**, **☀ Hè Năm 2**, **☀ Hè Năm 3** trong mục **Danh sách học phần & Điểm**!\n- Bấm nút **☀ Học hè** ngay trên dòng các môn \`LLCT...\` hoặc \`TOA...\` để chuyển nhanh sang Kỳ Hè nhằm giảm tải năm 3–4 còn 12–14 TC/kỳ.`;
     }
 
     if (
@@ -5300,10 +5300,10 @@ Xem đầy đủ 8 thẻ kèm nguồn trích dẫn tại tab **Quy chế**!`;
         id: 'nav-roadmap',
         group: 'Chuyển tab nhanh',
         icon: 'map',
-        title: 'Mở Lộ trình 4 năm & Điểm số',
-        sub: 'Danh sách học phần, Kỳ Hè, nhập điểm & học cải thiện',
+        title: 'Mở Danh sách học phần & Điểm',
+        sub: 'Danh sách học phần 4 năm, Kỳ Hè, nhập điểm & học cải thiện',
         badge: 'Tab',
-        keywords: 'lo trinh diem so mon hoc ky he hoc lai cai thien roadmap',
+        keywords: 'danh sach hoc phan diem so lo trinh mon hoc ky he hoc lai cai thien roadmap',
         action: () => switchSection('roadmap')
       },
       {
