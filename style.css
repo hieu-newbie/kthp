@@ -3119,6 +3119,20 @@ code {
   color: var(--husc-royal);
 }
 
+.reg-item-body ul ul {
+  list-style: circle;
+  padding-left: 18px;
+  margin: 5px 0 2px;
+}
+
+.reg-item-body ul ul li + li {
+  margin-top: 4px;
+}
+
+.reg-item-body ul ul li::marker {
+  color: var(--text-muted);
+}
+
 .reg-item-body strong {
   color: var(--text-primary);
   font-weight: 600;
