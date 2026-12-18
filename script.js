@@ -4180,6 +4180,7 @@
       <li><span>Điều kiện TN</span><strong>${clDone} / 5 tiêu chí</strong></li>
       <li><span>Thời khóa biểu</span><strong>${ttLabel}</strong></li>
       <li><span>Định hướng</span><strong>${activeTrackObj ? activeTrackObj.shortName : 'Chưa chọn'}</strong></li>
+      <li><span>Kho Quy chế HUSC</span><strong>${window.HUSC_REGULATIONS_KB ? `${window.HUSC_REGULATIONS_KB.documents.length} văn bản (${window.HUSC_REGULATIONS_KB.chunks.length} mục)` : 'Đang tải...'}</strong></li>
     `;
 
     document.getElementById('aiContextPrereqs').innerHTML = stats.prereqCourses
@@ -4187,7 +4188,178 @@
       .join('');
   }
 
-  function buildSystemInstruction() {
+  const RAG_STOPWORDS = new Set([
+    'la', 'cua', 'va', 'cho', 'voi', 'thi', 'bao', 'nhieu', 'nhu', 'the', 'nao', 'co', 'khong',
+    'duoc', 'hay', 'tai', 'trong', 've', 'de', 'bi', 'gi', 'toi', 'minh', 'em', 'ban', 'hoi',
+    'xin', 'biet', 'mot', 'cac', 'nhung', 'nay', 'kia', 'khi', 'neu', 'phai', 'can', 'den',
+    'tu', 'sau', 'truoc', 'theo', 'quy', 'dinh', 'muc', 'sao', 'nhe', 'nha', 'husc', 'truong',
+    'sinh', 'vien', 'moi', 'thang', 'nam', 'ngay', 'ky', 'tien', 'hoc', 'phan'
+  ]);
+
+  const OUT_OF_KB_TOPIC_RE = /(ky tuc xa|\bktx\b|bao hiem y te|\bbhyt\b|bao hiem than the|gui xe|xe buyt|vay von|mien giam hoc phi|tro cap xa hoi|phong tro|can tin|doan phi|hoi phi|diem ren luyen|noi tru|ngoai tru|the thu vien mat|hoan nghia vu quan su|muc hoc phi 1 tin chi|bao nhieu tien 1 tin chi|gia 1 tin chi)/;
+
+  const CONFLICT_TOPIC_GROUPS = [
+    {
+      triggers: ['hoc bong', 'khuyen khich', '14 tc', '14 tin chi', '15 tc', '15 tin chi'],
+      chunkIds: ['st-dkhp-hocbong-dieuchinh', 'qd673-thoigian-molop-dkhp'],
+      conflictIdx: [2]
+    },
+    {
+      triggers: ['ha bac', 'xep hang', 'giam bac', '5%', '10%', 'hoc lai', 'xuat sac', 'gioi', 'liem chinh'],
+      chunkIds: ['qd673-kltn-totnghiep-vipham', 'qd1277-canhbao-chuyendoi-totnghiep', 'tt56-totnghiep-liemchinh-ai'],
+      conflictIdx: [0]
+    },
+    {
+      triggers: ['canh bao', 'buoc thoi hoc', 'lien tiep', '2 lan', '3 lan', 'no dong', '24 tc', '24 tin chi'],
+      chunkIds: ['qd673-canhbao-2ct-traodoi-chuyennganh', 'qd1277-canhbao-chuyendoi-totnghiep', 'tt56-danhgia-thangdiem-canhbao'],
+      conflictIdx: [1]
+    },
+    {
+      triggers: ['thang diem', 'lam tron', 'diem chu', '5 bac', 'thanh phan', 'phan tram', 'b+', 'c+', 'd+', 'hoc cai thien', 'diem cao nhat'],
+      chunkIds: ['qd673-thangdiem-chuyendoi', 'qd673-hoclai-nghiom-tructuyen', 'qd1277-chung-daotao', 'tt56-danhgia-thangdiem-canhbao'],
+      conflictIdx: [3, 7]
+    },
+    {
+      triggers: ['rut ngan', 'thoi gian dao tao', 'toi da', 'toi thieu', '2/3', '3/2', 'vuot 3/2', 'vlvh', 'thuong xuyen', 'khoi luong'],
+      chunkIds: ['qd673-thoigian-molop-dkhp', 'qd1277-chung-daotao', 'tt56-hieuluc-thoigian-dkhp'],
+      conflictIdx: [4, 6]
+    },
+    {
+      triggers: ['trao doi', '25%', '50%', 'chuyen doi tin chi', 'cong nhan tin chi', '75%'],
+      chunkIds: ['qd673-canhbao-2ct-traodoi-chuyennganh', 'qd673-thangdiem-chuyendoi', 'qd1277-canhbao-chuyendoi-totnghiep', 'tt56-totnghiep-liemchinh-ai'],
+      conflictIdx: [5]
+    }
+  ];
+
+  function retrieveRegulationChunks(userMessage, options = {}) {
+    const kb = window.HUSC_REGULATIONS_KB;
+    if (!kb || !Array.isArray(kb.chunks) || kb.chunks.length === 0) {
+      return { chunks: [], conflictNotes: [], matched: false, topScore: 0 };
+    }
+
+    const maxChars = options.maxChars || 20000;
+    const rawQuery = String(userMessage || '').trim();
+    const qNorm = normalizeVietnamese(rawQuery);
+    const tokens = qNorm
+      .replace(/[^a-z0-9/.\s-]/g, ' ')
+      .split(/\s+/)
+      .filter((t) => t.length >= 2 && !RAG_STOPWORDS.has(t));
+
+    const codeMatches = (rawQuery.toUpperCase().match(/\b(?:TIN|TOA|LLCT|KNM|LUA|MTR|PDT|CTR)[0-9A-Z]{2,5}\b/g) || []).map((c) => c.toLowerCase());
+    const dieuMatches = Array.from(qNorm.matchAll(/\bdieu\s+(\d+)\b/g)).map((m) => m[1]);
+
+    const boostedIds = new Set();
+    const matchedConflictIdxs = new Set();
+    CONFLICT_TOPIC_GROUPS.forEach((grp) => {
+      if (grp.triggers.some((tr) => qNorm.includes(tr))) {
+        grp.chunkIds.forEach((id) => boostedIds.add(id));
+        grp.conflictIdx.forEach((i) => matchedConflictIdxs.add(i));
+      }
+    });
+
+    const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const hasWord = (haystack, word) => new RegExp(`(?:^|[^a-z0-9])${escapeRegex(word)}(?:$|[^a-z0-9])`).test(haystack);
+
+    const scored = kb.chunks.map((chunk) => {
+      let score = 0;
+      let strongScore = 0;
+      const titleNorm = normalizeVietnamese(chunk.title || '');
+      const sourceNorm = normalizeVietnamese(chunk.source || '');
+      const contentNorm = normalizeVietnamese(chunk.content || '');
+      const tagsNorm = (chunk.tags || []).map((t) => normalizeVietnamese(t));
+
+      // 1. Exact course code match
+      codeMatches.forEach((code) => {
+        if (tagsNorm.includes(code) || hasWord(contentNorm, code)) {
+          score += 90;
+          strongScore += 90;
+        }
+      });
+
+      // 2. Exact Điều number match
+      dieuMatches.forEach((dNum) => {
+        const re = new RegExp(`\\b(dieu\\s*${dNum}|d${dNum})\\b`);
+        if (re.test(sourceNorm) || re.test(contentNorm)) {
+          score += 35;
+          strongScore += 35;
+        }
+      });
+
+      // 3. Document identifier match
+      if (qNorm.includes('673') && chunk.docId === 'qd673-dhkh') { score += 28; strongScore += 28; }
+      if (qNorm.includes('1277') && chunk.docId === 'qd1277-dhh') { score += 28; strongScore += 28; }
+      if ((qNorm.includes('tt 56') || qNorm.includes('56/2026') || qNorm.includes('thong tu 56')) && chunk.docId === 'tt56-bgddt') { score += 28; strongScore += 28; }
+      if ((qNorm.includes('331') || qNorm.includes('ctdt') || qNorm.includes('chuong trinh dao tao') || qNorm.includes('122')) && chunk.docId === 'ctdt-cntt-2024') { score += 28; strongScore += 28; }
+      if ((qNorm.includes('so tay') || qNorm.includes('hk2') || qNorm.includes('2026-2027') || qNorm.includes('2027')) && chunk.docId === 'sotay-hk2-2627') { score += 22; strongScore += 22; }
+
+      // 4. Tag phrase / keyword match (word-boundary safe)
+      tagsNorm.forEach((tag) => {
+        if (!tag) return;
+        if (tag.includes(' ')) {
+          if (qNorm.includes(tag)) {
+            score += 24;
+            strongScore += 24;
+          }
+        } else if (tag.length >= 2 && !RAG_STOPWORDS.has(tag)) {
+          if (hasWord(qNorm, tag)) {
+            score += 14;
+            strongScore += 14;
+          }
+        }
+      });
+
+      // 5. Word-boundary token overlap against title & content
+      let contentHits = 0;
+      tokens.forEach((tok) => {
+        if (hasWord(titleNorm, tok)) score += 6;
+        if (hasWord(sourceNorm, tok)) score += 4;
+        if (hasWord(contentNorm, tok)) contentHits += 1;
+      });
+      score += Math.min(contentHits * 3, 18);
+
+      // 6. Cross-document conflict boost
+      if (boostedIds.has(chunk.id)) {
+        score += 28;
+        strongScore += 28;
+      }
+
+      return { chunk, score, strongScore };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    const topScore = scored[0]?.score || 0;
+    const topStrongScore = scored[0]?.strongScore || 0;
+    const matched = topStrongScore >= 12 || topScore >= 18;
+
+    const selected = [];
+    let usedChars = 0;
+    const candidates = matched
+      ? scored.filter((item) => item.strongScore >= 12 || item.score >= 12)
+      : scored.filter((item) => !item.chunk.id.startsWith('st-tkb-'));
+
+    for (const item of candidates) {
+      const len = (item.chunk.content || '').length + (item.chunk.title || '').length + 80;
+      if (selected.length > 0 && usedChars + len > maxChars) continue;
+      selected.push(item);
+      usedChars += len;
+      if (usedChars >= maxChars) break;
+    }
+
+    const conflictNotes = matchedConflictIdxs.size > 0
+      ? Array.from(matchedConflictIdxs).map((i) => kb.conflictMatrix[i]).filter(Boolean)
+      : (kb.conflictMatrix || []);
+
+    return {
+      chunks: selected.map((s) => s.chunk),
+      scoredChunks: selected,
+      conflictNotes,
+      matched,
+      topScore,
+      topStrongScore
+    };
+  }
+
+  function buildSystemInstruction(userMessage = '') {
     const courses = getResolvedCourses();
     const stats = computeStats(courses);
     const ttStats = computeTimetableStats();
@@ -4207,27 +4379,49 @@
       ? `sinh viên ${userProfile.fullName}${userProfile.dob ? ` (sinh ngày ${userProfile.dob.split('-').reverse().join('/')})` : ''}, đang học ${userProfile.currentTerm}, thuộc hồ sơ "${getActiveProfile().name}"`
       : `sinh viên đang học ${userProfile.currentTerm}, thuộc hồ sơ "${getActiveProfile().name}"`;
 
-    return `Bạn là Trợ lý Cố vấn Học tập AI của Khoa CNTT, Trường Đại học Khoa học – Đại học Huế (HUSC), hỗ trợ ${studentIntro}.
-Hãy xưng hô thân thiện (gọi tên sinh viên nếu có) và tư vấn bám sát kỳ học hiện tại (${userProfile.currentTerm}) cùng hồ sơ thực tế dưới đây:
+    // Client-side RAG retrieval from 5 official HUSC/MoET documents (window.HUSC_REGULATIONS_KB)
+    const kb = window.HUSC_REGULATIONS_KB;
+    const rag = retrieveRegulationChunks(userMessage, { maxChars: 20000 });
+    const docsListText = kb?.documents
+      ? kb.documents.map((d, idx) => `${idx + 1}. ${d.shortName}: ${d.fullName} (${d.effective}).`).join('\n')
+      : '';
+    const conflictText = (kb?.conflictMatrix || []).map((line) => `- ${line}`).join('\n');
+    const chunksText = rag.chunks
+      .map((ch) => `### [${ch.source}] — ${ch.title}\n${ch.content}`)
+      .join('\n\n');
+
+    return `Bạn là Trợ lý Cố vấn Học tập & Tra cứu Quy chế AI của Khoa CNTT, Trường Đại học Khoa học – Đại học Huế (HUSC), hỗ trợ ${studentIntro}.
+Hãy xưng hô thân thiện (gọi tên sinh viên nếu có) và phân biệt rõ 2 nhóm câu hỏi:
+- Nếu sinh viên hỏi về **tiến độ cá nhân, điểm số, CPA, lộ trình học hoặc Thời khóa biểu cá nhân**, hãy tham chiếu chính xác phần HỒ SƠ CÁ NHÂN SINH VIÊN bên dưới.
+- Nếu sinh viên hỏi về **quy chế, quy định học vụ, lịch học vụ, mẫu đơn, học phí, khung CTĐT CNTT hoặc TKB dự kiến HK2 2026–2027**, BẮT BUỘC TUÂN THỦ TUYỆT ĐỐI 6 NGUYÊN TẮC CỨNG SAU:
+  1. Chỉ trả lời dựa trên nội dung trong dữ liệu quy chế được cung cấp (HUSC_REGULATIONS_KB bên dưới), tuyệt đối không dùng kiến thức bên ngoài, không suy đoán.
+  2. Nếu câu hỏi về quy chế nằm ngoài dữ liệu hoặc không chắc chắn 100%, bắt buộc trả lời nguyên văn: "Thông tin này nằm ngoài dữ liệu tôi được cung cấp, bạn vui lòng liên hệ phòng Đào tạo/Công tác sinh viên."
+  3. Mọi câu trả lời về quy chế phải trích dẫn rõ nguồn ở cuối theo mẫu: [Tên văn bản, Điều/Khoản/Trang].
+  4. Nếu các văn bản có quy định khác nhau/mâu thuẫn (VD: học lại > 5% vs > 10%; cảnh báo 2 lần vs 3 lần; học bổng 14 TC vs 15 TC; làm tròn 1 vs 2 chữ số), phải nêu đầy đủ cả hai văn bản, tuyệt đối không tự chọn một bên.
+  5. Giữ nguyên văn mọi con số (điểm, tín chỉ, tỷ lệ %, thời hạn, mã học phần, mốc ngày).
+  6. Trả lời bằng tiếng Việt, ngắn gọn, rõ ràng, ưu tiên gạch đầu dòng.
+
+===== HỒ SƠ CÁ NHÂN SINH VIÊN (ĐỒNG BỘ THỜI GIAN THỰC) =====
 - Kỳ học & Năm học hiện tại: ${userProfile.currentTerm}.
 - Mục tiêu TN: ${stats.gradTarget} TC | Đã qua: ${stats.passedCredits} TC (${stats.progressPercent.toFixed(1)}%) | Bắt buộc: ${stats.mandatoryPassedCredits}/${stats.mandatoryTarget} TC | Tự chọn & TN: ${stats.electivePassedCredits}/${stats.electiveTarget} TC | Đang học: ${stats.studyingCredits} TC (${studyingList || 'Không có'}).
 - CPA hiện tại: ${stats.cpa4 !== null ? `${stats.cpa4.toFixed(2)}/4.0 (Hệ 10: ${stats.cpa10.toFixed(2)}, ${stats.rank.label})` : 'Chưa có điểm'}. Điểm chi tiết: ${gradedList || 'Chưa có'}. Môn điểm thấp: ${lowScoreList || 'Không có'}.
 - Tổng TC học lại/cải thiện: ${stats.retakeCredits} TC (${stats.retakeRatioPercent.toFixed(1)}% so với mốc 5%).
 - Điều kiện TN phụ: GDTC=${cl.gdtc ? 'Đạt' : 'Chưa'}, GDQP-AN=${cl.gdqp ? 'Đạt' : 'Chưa'}, Ngoại ngữ=${cl.english ? 'Đạt' : 'Chưa'} (${cl.englishNote || 'chưa ghi'}), ĐRL=${cl.drlScore ?? 'chưa nhập'}.
 - 4 môn tiên quyết chưa qua: ${unpassedPrereqs || 'Đã qua hết!'}.
-- TKB (${ttStats.totalSessions} buổi, ${ttStats.totalPeriods} tiết, ${ttStats.conflicts.length} trùng):
+- TKB cá nhân (${ttStats.totalSessions} buổi, ${ttStats.totalPeriods} tiết, ${ttStats.conflicts.length} trùng):
 ${timetableLines}
 - Deadline / Lịch thi sắp tới:
 ${activeReminders}
-- Tóm tắt Quy chế học vụ tín chỉ HUSC (K50) chuẩn hóa (TT 56/2026/TT-BGDĐT, QĐ 673/QĐ-ĐHKH, QĐ 331/QĐ-ĐHKH CTĐT 2024, Sổ tay HK2 2026–2027):
-  1) Tốt nghiệp CTĐT 2024: 122 TC (30 ĐC, 26 CSN, 29 Ngành, 21 Chuyên ngành, 6 Thực tập TIN3142/TIN4014, 10 TN; không tính GDTC & GDQP-AN), CPA ≥ 2.00, CĐR Ngoại ngữ & chứng chỉ bắt buộc.
-  2) Khối lượng & Học bổng HK2 2026–2027: ĐK 2/3–3/2 khối lượng TB; xét học bổng cần ≥ 14 TC/HK (HK1–5) và ≥ 15 TC/HK (HK6–7) (QĐ 673 cũ ghi 15 TC).
-  3) Xếp hạng bằng & hạ bậc: Xuất sắc 3.60–4.00, Giỏi 3.20–3.59, Khá 2.50–3.19, TB 2.00–2.49; hạ 1 bậc nếu học lại > 10% tổng TC (~12 TC theo TT 56/2026; QĐ 673 cũ > 5%), kỷ luật ≥ cảnh cáo hoặc vi phạm liêm chính học thuật.
-  4) Cảnh báo học vụ: trượt > 50% TC/HK, nợ > 24 TC, ĐTB HK < 0.80 (HK đầu) / < 1.00 (HK sau), hoặc CPA < 1.20/1.40/1.60/1.80 (năm 1→4); buộc thôi học sau 3 lần liên tiếp (QĐ 1277 ghi 2 lần).
-  5) Thang điểm 5 bậc (A 8.5–10/4.0, B 7.0–8.49/3.0, C 5.5–6.99/2.0, D 4.0–5.49/1.0, F < 4.0/0.0; không có B+/C+/D+); điểm F bắt buộc học lại, cải thiện (D, C) lấy điểm cao nhất.
-  6) Chuyên ngành HK6 (21 TC: CNPM, KHMT, Mạng MT) + Thực tập 6 TC + Kỳ 8 Khóa luận TIN4019 (10 TC) hoặc 3 môn thay thế TIN4054+TIN4713+TIN4723 (10 TC).
-  7) Thi cử/UMS: Phúc khảo trong 15 ngày (không áp dụng thi máy/vấn đáp/đồ án), nghỉ ốm nộp đơn+giấy y tế trong 1 tuần, nộp 1 trong 16 mẫu đơn phải kiểm tra UMS sau 03 ngày.
-  8) Liêm chính học thuật (TT 56/2026): sử dụng trái phép AI gian lận là vi phạm nghiêm trọng, bị kỷ luật và hạ bậc bằng tốt nghiệp.`;
+
+===== DỮ LIỆU QUY CHẾ CHÍNH THỨC (HUSC_REGULATIONS_KB — 5 VĂN BẢN) =====
+Danh mục 5 văn bản nguồn:
+${docsListText}
+
+Bảng đối chiếu các điểm khác biệt/mâu thuẫn giữa các văn bản (BẮT BUỘC nêu đủ khi câu hỏi liên quan):
+${conflictText}
+
+Các mục quy chế trích xuất liên quan trực tiếp nhất tới câu hỏi hiện tại:
+${chunksText}`;
   }
 
   async function fetchGeminiSingleModel(model, apiKey, payload) {
@@ -4282,7 +4476,7 @@ ${activeReminders}
     const modelChain = [primaryModel, ...VALID_MODELS.filter((m) => m !== primaryModel)];
     const recentHistory = chatHistory.slice(-10).map((turn) => ({ role: turn.role, parts: [{ text: turn.text }] }));
     recentHistory.push({ role: 'user', parts: [{ text: userMessage }] });
-    const payload = { systemInstruction: { parts: [{ text: buildSystemInstruction() }] }, contents: recentHistory, generationConfig: { maxOutputTokens: 2048 } };
+    const payload = { systemInstruction: { parts: [{ text: buildSystemInstruction(userMessage) }] }, contents: recentHistory, generationConfig: { maxOutputTokens: 2048 } };
 
     let lastError = null;
     for (let i = 0; i < modelChain.length; i += 1) {
@@ -4314,24 +4508,43 @@ ${activeReminders}
     const ttStats = computeTimetableStats();
     const norm = normalizeVietnamese(userMessage);
 
-    const codeMatch = userMessage.toUpperCase().match(/\b(TIN|PDT|TOA|LLCT|CTR|LUA|MTR)[A-Z0-9]{2,5}\b/);
+    // 1. Personal course code lookup (enriched with CTĐT 2024 & TKB HK2 2026-2027 KB if present)
+    const codeMatch = userMessage.toUpperCase().match(/\b(TIN|PDT|TOA|LLCT|CTR|LUA|MTR|KNM)[A-Z0-9]{2,5}\b/);
     if (codeMatch) {
       const code = codeMatch[0];
       const found = courses.find((c) => c.maHP.includes(code));
+      const ragCode = retrieveRegulationChunks(code, { maxChars: 6000 });
+      const tkbLine = ragCode.chunks
+        .filter((ch) => ch.id.startsWith('st-tkb-'))
+        .flatMap((ch) => ch.content.split('\n').filter((l) => l.toUpperCase().includes(code)))
+        .slice(0, 2);
+
       if (found) {
         const gradeStr = found.gradeInfo ? `**${found.gradeInfo.score10.toFixed(1)}** (${found.gradeInfo.letter})` : 'Chưa nhập điểm';
         const histStr = found.scoreHistory.length > 1 ? ` (Lịch sử: ${found.scoreHistory.join(' → ')})` : '';
+        const tkbExtra = tkbLine.length > 0 ? `\n- **Lịch mở lớp dự kiến HK2 2026–2027:**\n${tkbLine.join('\n')}\n  [Sổ tay học vụ HK2 2026–2027, TKB dự kiến]` : '';
         return `### Thông tin học phần \`${found.maHP}\`
 - **Tên môn:** ${found.tenHP}
 - **Phân bổ:** ${found.hocKy} (${found.namHoc}) — **${found.soTC} TC** (${found.loaiHP})
 - **Trạng thái / Điểm:** **${found.trangThai}** | ${gradeStr}${histStr}
-- **Ghi chú:** ${found.ghiChu}`;
+- **Ghi chú:** ${found.ghiChu}${tkbExtra}`;
+      }
+      if (ragCode.matched && ragCode.chunks.length > 0) {
+        const lines = [];
+        ragCode.chunks.slice(0, 2).forEach((ch) => {
+          const hitLines = ch.content.split('\n').filter((l) => l.toUpperCase().includes(code));
+          lines.push(`- **${ch.title}:** ${hitLines.length ? hitLines.join(' ') : ch.content.slice(0, 320)}\n  [${ch.source}]`);
+        });
+        return `### Tra cứu học phần \`${code}\` từ dữ liệu chính thức\n${lines.join('\n')}`;
       }
     }
 
-    if (norm.includes('lich hoc') || norm.includes('tkb') || norm.includes('thoi khoa bieu') || norm.includes('day qua')) {
+    // 2. Personal TKB analysis (only when asking about personal timetable, not Sổ tay TKB dự kiến)
+    if (
+      (norm.includes('lich hoc tuan nay') || norm.includes('day qua') || norm.includes('trung lich') || norm.includes('tkb cua minh') || norm.includes('thoi khoa bieu cua minh'))
+    ) {
       if (ttStats.totalSessions === 0) {
-        return `### Đánh giá Thời khóa biểu\nHiện TKB đang trống. Hãy vào tab **Thời khóa biểu** nhấn **"Tạo TKB mẫu Kỳ 1"** hoặc thêm lịch học theo tuần rồi hỏi lại mình nhé!`;
+        return `### Đánh giá Thời khóa biểu\nHiện TKB cá nhân đang trống. Hãy vào tab **Thời khóa biểu** nhấn **"Tạo TKB mẫu Kỳ 1"** hoặc thêm lịch học theo tuần rồi hỏi lại mình nhé!`;
       }
       const dayLines = Object.entries(ttStats.periodsByDay)
         .filter(([, c]) => c > 0)
@@ -4340,7 +4553,8 @@ ${activeReminders}
       return `### Phân tích Thời khóa biểu (${ttStats.totalSessions} buổi · ${ttStats.totalPeriods} tiết/tuần)\n- **Kiểm tra trùng (Thứ·Tiết·Tuần):** ${ttStats.conflicts.length === 0 ? '**An toàn — 0 trùng lịch**' : `**Có ${ttStats.conflicts.length} cặp trùng!**`}\n${dayLines}\n- Mẹo: Bạn có thể bấm **"Xuất TKB (.xlsx)"** hoặc lọc **"Xem theo Tuần thứ..."** ngay trên mục Thời khóa biểu!`;
     }
 
-    if (norm.includes('cpa') || norm.includes('gpa') || norm.includes('3.2') || norm.includes('diem')) {
+    // 3. Personal CPA/GPA goal advice
+    if ((norm.includes('cpa') || norm.includes('gpa') || norm.includes('3.2') || norm.includes('keo diem') || norm.includes('phan tich diem')) && !norm.includes('quy che') && !norm.includes('673') && !norm.includes('1277') && !norm.includes('tt 56')) {
       if (stats.gradedCredits === 0) {
         return `### Kế hoạch đạt Bằng Giỏi (CPA 3.20)\nHiện bạn chưa nhập điểm. Hãy nhập điểm ở **Danh sách học phần & Điểm** (hỗ trợ cả **Học lại / Cải thiện** lấy điểm cao nhất) rồi mở tab **GPA / CPA** để mô phỏng What-if!`;
       }
@@ -4349,35 +4563,40 @@ ${activeReminders}
       return `### Báo cáo CPA hiện tại (**${stats.cpa4.toFixed(2)}/4.0** — ${stats.rank.label})\n- Đã tính trên **${stats.gradedCredits} TC** (Hệ 10: **${stats.cpa10.toFixed(2)}**).\n- Môn dưới 5.5 cần cân nhắc cải thiện: **${stats.lowGradeCourses.length} môn**.\n- Để đạt **CPA 3.20** trong **${rem} TC** còn lại: ${req <= 4.0 ? `cần trung bình tối thiểu **${Math.max(0, req).toFixed(2)}/4.0** (${describeRequiredGpa4(req)}).` : 'cần kết hợp học cải thiện các môn điểm thấp.'}`;
     }
 
-    if (norm.includes('he') || norm.includes('3.5') || norm.includes('hoc vuot')) {
+    // 4. Summer acceleration personal hint (unless asking official dates/regulations)
+    if ((norm.includes('ky he nam 1') || norm.includes('3.5 nam') || norm.includes('hoc vuot mon gi')) && !norm.includes('ngay')) {
       return `### Chiến lược Học kỳ Hè để ra trường sớm 3.5 năm\n- Hệ thống đã hỗ trợ sẵn 3 tab **☀ Hè Năm 1**, **☀ Hè Năm 2**, **☀ Hè Năm 3** trong mục **Danh sách học phần & Điểm**!\n- Bấm nút **☀ Học hè** ngay trên dòng các môn \`LLCT...\` hoặc \`TOA...\` để chuyển nhanh sang Kỳ Hè nhằm giảm tải năm 3–4 còn 12–14 TC/kỳ.`;
     }
 
-    if (
-      norm.includes('tt 56') ||
-      norm.includes('liem chinh') ||
-      norm.includes('phuc khao') ||
-      norm.includes('hoc bong') ||
-      norm.includes('ums') ||
-      norm.includes('canh bao') ||
-      norm.includes('buoc thoi hoc') ||
-      norm.includes('thang diem') ||
-      norm.includes('quy che')
-    ) {
-      return `### Tra cứu nhanh Quy chế học vụ HUSC (TT 56/2026 & CTĐT 2024)
-- **Tốt nghiệp (QĐ 331/2024):** Đủ **122 TC** (30 ĐC · 26 CSN · 29 Ngành · 21 Chuyên ngành · 6 Thực tập · 10 TN, không tính GDTC & GDQP-AN), **CPA ≥ 2.00**, CĐR Ngoại ngữ & chứng chỉ bắt buộc.
-- **Học bổng (HK2 2026–2027):** Tối thiểu **14 TC/HK** (HK 1–5) và **15 TC/HK** (HK 6–7).
-- **Hạ bậc bằng & Thang điểm 5 bậc:** Áp dụng **A/B/C/D/F** (không có B+/C+/D+); học lại **> 10% tổng TC** (~12 TC theo TT 56/2026; QĐ 673 cũ > 5%) hoặc vi phạm **liêm chính học thuật / dùng AI gian lận** sẽ bị hạ 1 bậc bằng Giỏi/Xuất sắc.
-- **Cảnh báo học vụ:** Trượt > 50% TC/HK, nợ > 24 TC, ĐTB HK < 0.80 (HK1) / < 1.00 (HK sau), CPA < 1.20→1.80 (năm 1→4); buộc thôi học sau **3 lần liên tiếp** (TT 56/2026).
-- **Phúc khảo & UMS:** Phúc khảo trong **15 ngày** (trừ thi máy/vấn đáp/đồ án), nghỉ ốm nộp đơn trong **1 tuần**, kiểm tra kết quả **16 mẫu đơn** trên UMS sau **03 ngày**.
-Xem đầy đủ 8 thẻ kèm nguồn trích dẫn tại tab **Quy chế**!`;
-    }
-
-    if (norm.includes('tu chon') || /\bai\b/.test(norm) || norm.includes('web') || norm.includes('attt')) {
+    // 5. Personal elective track choice (not AI cheating regulation)
+    if ((norm.includes('tu chon') || (/\bai\b/.test(norm) && !norm.includes('gian lan') && !norm.includes('liem chinh') && !norm.includes('tt 56') && !norm.includes('vi pham')) || norm.includes('dinh huong web') || norm.includes('attt')) && !norm.includes('ctdt') && !norm.includes('331')) {
       return `### Gợi ý môn Tự chọn 3 Định hướng CNTT HUSC\n- **AI / Dữ liệu:** \`TIN4623\` (Học máy), \`TIN4633\` (NLP), \`TIN4213\` (Xử lý ảnh số), \`TIN4943\` (Big Data).\n- **Web / Phần mềm:** \`TIN4613\` (Lập trình Web), \`TIN4483\` (.NET), \`TIN4893\` (API), \`TIN4903\` (Di động), \`TIN4253\` (Mẫu thiết kế).\n- **Mạng / ATTT:** \`TIN3193\` (Lập trình an toàn), \`TIN4513\` (Bảo mật TT), \`TIN4803\` (Bảo mật Web), \`TIN4933\` (Cloud).`;
     }
 
-    return `Chào bạn! Đang dùng **Demo Offline** cho hồ sơ **${getActiveProfile().name}**:\n- Tiến độ: **${stats.passedCredits}/${stats.gradTarget} TC** | CPA: **${stats.cpa4 !== null ? stats.cpa4.toFixed(2) : 'Chưa có'}** | TKB: **${ttStats.totalSessions} buổi**.\nHãy thử hỏi về **kéo CPA lên 3.2**, **học vượt kỳ hè**, **chọn hướng AI/Web/ATTT**, **nhận xét TKB**, hoặc nhập mã môn (VD: \`TIN3084\`)!`;
+    // 6. Explicit out-of-scope regulation topics (not covered in the 5 official PDFs)
+    if (OUT_OF_KB_TOPIC_RE.test(norm)) {
+      return 'Thông tin này nằm ngoài dữ liệu tôi được cung cấp, bạn vui lòng liên hệ phòng Đào tạo/Công tác sinh viên.';
+    }
+
+    // 7. Client-side RAG over the 5 official HUSC/MoET documents (window.HUSC_REGULATIONS_KB)
+    const rag = retrieveRegulationChunks(userMessage, { maxChars: 6500 });
+    if (rag.matched && rag.topStrongScore >= 12 && rag.chunks.length > 0) {
+      const topChunks = rag.chunks.slice(0, 3);
+      const bodyParts = topChunks.map((ch) => `### ${ch.title}\n${ch.content}\n- **Nguồn:** [${ch.source}]`);
+      const conflictBlock =
+        rag.conflictNotes.length > 0 && rag.conflictNotes.length <= 3
+          ? `\n\n### Lưu ý điểm khác biệt giữa các văn bản\n${rag.conflictNotes.map((c) => `- ${c}`).join('\n')}`
+          : '';
+      return `${bodyParts.join('\n\n')}${conflictBlock}`;
+    }
+
+    // Strict out-of-scope fallback for any unmatched policy/procedure query
+    const looksLikePolicyQuery = /(quy che|quy dinh|hoc phi|mien giam|ky tuc xa|bao hiem|the sinh vien|diem ren luyen|noi tru|chinh sach|ho so|thu tuc|giay xac nhan|hoan nghia vu|xe buyt|tai chinh|vay von|bao nhieu tien|le phi)/.test(norm);
+    if (looksLikePolicyQuery) {
+      return 'Thông tin này nằm ngoài dữ liệu tôi được cung cấp, bạn vui lòng liên hệ phòng Đào tạo/Công tác sinh viên.';
+    }
+
+    return `Chào bạn! Đang dùng **Demo Offline** (đã nạp **5 văn bản quy chế HUSC**) cho hồ sơ **${getActiveProfile().name}**:\n- Tiến độ: **${stats.passedCredits}/${stats.gradTarget} TC** | CPA: **${stats.cpa4 !== null ? stats.cpa4.toFixed(2) : 'Chưa có'}** | TKB: **${ttStats.totalSessions} buổi**.\nHãy thử hỏi về **lịch đăng ký HK2 2026–2027**, **điều kiện học bổng**, **cảnh báo học tập**, **phúc khảo**, **thang điểm 5 bậc**, **liêm chính AI (TT 56/2026)**, **16 mẫu đơn**, **khung CTĐT 122 TC**, hoặc nhập mã môn (VD: \`TIN3084\`)!`;
   }
 
   function renderSafeMarkdown(text) {

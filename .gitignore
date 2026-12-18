@@ -16,3 +16,6 @@ Desktop.ini
 node_modules/
 npm-debug.log*
 *.log
+
+# Raw official PDF documents (extracted into quy-che-data.js)
+docs_quy_che/
